@@ -13,6 +13,7 @@ use App\Http\Controllers\MidtransCallbackController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PengeluaranController;
 use App\Http\Controllers\PenjualanController;
+use App\Http\Controllers\ProductRecommendationController;
 use App\Http\Controllers\ProdukController;
 use App\Livewire\BahanBakuPage;
 use App\Livewire\KalkulatorHpp;
@@ -57,6 +58,9 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:pemilik,kasir')->group(function () {
             Route::get('kasir', KasirVisual::class)->name('halaman.kasir');
+            Route::post('kasir/rekomendasi', ProductRecommendationController::class)
+                ->middleware('throttle:product-recommendation')
+                ->name('kasir.rekomendasi');
             Route::get('transaksi', RiwayatTransaksi::class)->name('halaman.transaksi');
         });
 

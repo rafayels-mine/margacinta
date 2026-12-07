@@ -66,5 +66,6 @@ class AppServiceProvider extends ServiceProvider
         }
 
         RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)->by($r->input('email').'|'.$r->ip()));
+        RateLimiter::for('product-recommendation', fn (Request $r) => Limit::perMinute(5)->by(($r->user()?->getAuthIdentifier() ?? 'guest').'|'.$r->ip()));
     }
 }

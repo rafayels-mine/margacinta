@@ -32,26 +32,31 @@ class GeminiService
      *
      * @return string|null Balasan AI, atau null jika API tidak tersedia/gagal.
      */
-    public function generate(string $prompt): ?string
+    public function generate(string $prompt, ?string $systemInstruction = null): ?string
     {
         if ($this->apiKey === '') {
             return null;
         }
 
         try {
+            $payload = [
+                'contents' => [['parts' => [['text' => $prompt]]]],
+                'generationConfig' => [
+                    'temperature' => 0.3,
+                    'maxOutputTokens' => 512,
+                ],
+            ];
+            if ($systemInstruction !== null && $systemInstruction !== '') {
+                $payload['systemInstruction'] = ['parts' => [['text' => $systemInstruction]]];
+            }
+
             $res = $this->http->post("{$this->baseUrl}/models/{$this->model}:generateContent", [
                 'timeout' => $this->timeout,
                 'headers' => [
                     'Content-Type' => 'application/json',
                     'X-goog-api-key' => $this->apiKey,
                 ],
-                'json' => [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => [
-                        'temperature' => 0.3,
-                        'maxOutputTokens' => 512,
-                    ],
-                ],
+                'json' => $payload,
             ]);
 
             $data = json_decode((string) $res->getBody(), true);
