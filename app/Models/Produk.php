@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Produk extends Model
+{
+    use HasFactory;
+
+    protected $table = 'produk';
+
+    protected $primaryKey = 'id_produk';
+
+    protected $fillable = [
+        'nama_produk',
+        'gambar',
+        'harga_jual',
+        'deskripsi',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'harga_jual' => 'decimal:2',
+        ];
+    }
+
+    /**
+     * URL gambar produk: tautan penuh dipakai apa adanya, selain itu berkas di disk `public`.
+     */
+    protected function gambarUrl(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::get(function () {
+            if (! $this->gambar) {
+                return null;
+            }
+
+            return str_starts_with($this->gambar, 'http') ? $this->gambar : asset('storage/'.ltrim($this->gambar, '/'));
+        });
+    }
+
+    /**
+     * Satu produk dapat memiliki beberapa versi BOM.
+     */
+    public function bom(): HasMany
+    {
+        return $this->hasMany(Bom::class, 'id_produk', 'id_produk');
+    }
+
+    /**
+     * Satu produk dapat memiliki banyak catatan HPP.
+     */
+    public function hpp(): HasMany
+    {
+        return $this->hasMany(Hpp::class, 'id_produk', 'id_produk');
+    }
+
+    /**
+     * Satu produk dapat muncul dalam banyak detail penjualan.
+     */
+    public function detailPenjualan(): HasMany
+    {
+        return $this->hasMany(DetailPenjualan::class, 'id_produk', 'id_produk');
+    }
+
+    /**
+     * Satu produk dapat memiliki banyak rekomendasi harga.
+     */
+    public function rekomendasiHarga(): HasMany
+    {
+        return $this->hasMany(RekomendasiHarga::class, 'id_produk', 'id_produk');
+    }
+
+    /**
+     * Scope: produk dengan harga jual yang sudah ditetapkan.
+     */
+    public function scopePunyaHarga($query)
+    {
+        return $query->whereNotNull('harga_jual');
+    }
+
+    /**
+     * Scope: pencarian berdasarkan nama produk.
+     */
+    public function scopeCari($query, ?string $cari)
+    {
+        return $query->when($cari, fn ($q) => $q->where('nama_produk', 'like', "%{$cari}%"));
+    }
+}

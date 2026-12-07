@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" preserveAspectRatio="xMaxYMid slice" role="img" aria-label="Ilustrasi Desa Wisata Margacinta: perbukitan hijau, sawah berundak, rumah desa, dan papan nama">
+  <defs>
+    <linearGradient id="langit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcefe6"/><stop offset="1" stop-color="#fbf6e8"/></linearGradient>
+    <linearGradient id="bukit1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8f63"/><stop offset="1" stop-color="#2f6b43"/></linearGradient>
+    <linearGradient id="bukit2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa86a"/><stop offset="1" stop-color="#3f7f4d"/></linearGradient>
+    <linearGradient id="sawah" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bcf6f"/><stop offset="1" stop-color="#5f9f4a"/></linearGradient>
+    <linearGradient id="kayu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4f2b"/><stop offset="1" stop-color="#5a3a1f"/></linearGradient>
+  </defs>
+
+  <rect width="1600" height="420" fill="url(#langit)"/>
+  <circle cx="1180" cy="86" r="46" fill="#fff6cf" opacity=".9"/>
+  <g fill="#fff" opacity=".85"><ellipse cx="760" cy="70" rx="90" ry="16"/><ellipse cx="820" cy="58" rx="60" ry="14"/><ellipse cx="1000" cy="120" rx="80" ry="12"/></g>
+
+  <!-- bukit belakang -->
+  <path d="M520 300C640 190 760 120 880 150c110 28 150 70 250 40 130-40 260-70 470-10V420H520z" fill="url(#bukit1)"/>
+  <path d="M700 250c100-70 170-110 260-96" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="10"/>
+  <!-- bukit tengah -->
+  <path d="M380 330C520 250 650 220 800 250c130 26 190 60 330 40 150-22 300-10 470 40v90H380z" fill="url(#bukit2)"/>
+  <!-- sawah berundak -->
+  <g fill="url(#sawah)">
+    <path d="M520 360c150-60 330-70 520-40 170 28 330 10 560-20v140H520z"/>
+  </g>
+  <g fill="none" stroke="#3f7f4d" stroke-opacity=".35" stroke-width="3">
+    <path d="M560 372c150-50 320-56 500-30 170 24 320 8 540-18"/><path d="M600 392c150-42 310-46 480-24 170 22 310 8 520-12"/>
+  </g>
+
+  <!-- pepohonan -->
+  <g fill="#2a5d3b">
+    <circle cx="640" cy="318" r="26"/><circle cx="676" cy="326" r="22"/><circle cx="930" cy="296" r="24"/>
+    <circle cx="1360" cy="292" r="28"/><circle cx="1400" cy="300" r="22"/><circle cx="1530" cy="286" r="30"/>
+  </g>
+  <g stroke="#5a3a1f" stroke-width="5"><path d="M640 344v14M676 348v12M930 320v18M1360 318v18M1530 314v20"/></g>
+
+  <!-- rumah desa -->
+  <g>
+    <g transform="translate(900 292)"><rect x="0" y="18" width="70" height="34" fill="#f2e4c9"/><path d="M-8 22 35 -6l43 28z" fill="#a8452f"/><rect x="28" y="30" width="14" height="22" fill="#7a4f2b"/></g>
+    <g transform="translate(990 300)"><rect x="0" y="16" width="86" height="34" fill="#efe0c2"/><path d="M-10 20 43 -8l53 28z" fill="#b24f33"/><rect x="14" y="26" width="14" height="14" fill="#7a4f2b"/><rect x="56" y="26" width="14" height="14" fill="#7a4f2b"/></g>
+    <g transform="translate(1100 288)"><rect x="0" y="20" width="76" height="36" fill="#f4e7cf"/><path d="M-9 24 38 -6l47 30z" fill="#9f3f2b"/><rect x="30" y="34" width="14" height="22" fill="#7a4f2b"/></g>
+    <g transform="translate(1196 304)"><rect x="0" y="16" width="64" height="30" fill="#efe0c2"/><path d="M-8 20 32 -6l40 26z" fill="#b24f33"/></g>
+  </g>
+
+  <!-- papan nama -->
+  <g transform="translate(1290 70) rotate(-8)">
+    <rect x="-8" y="196" width="22" height="150" fill="url(#kayu)"/><rect x="262" y="196" width="22" height="150" fill="url(#kayu)"/>
+    <rect x="-14" y="0" width="304" height="140" rx="10" fill="url(#kayu)"/>
+    <rect x="-4" y="10" width="284" height="120" rx="6" fill="none" stroke="#e6c27a" stroke-opacity=".55" stroke-width="2"/>
+    <text x="138" y="60" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="34" fill="#f3d58a" letter-spacing="2">DESA WISATA</text>
+    <text x="138" y="104" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="34" fill="#f3d58a" letter-spacing="2">MARGACINTA</text>
+  </g>
+
+  <!-- daun depan kiri banner -->
+  <g fill="#3f8a55" opacity=".85">
+    <path d="M440 420C430 330 470 270 540 240c10 60-10 130-70 180z"/><path d="M500 420c-6-60 20-110 70-140 6 50-14 100-52 140z" fill="#5fa86e"/>
+  </g>
+</svg>

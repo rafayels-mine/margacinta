@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\TransaksiPenjualan;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('components.layouts.app', ['subtitle' => 'Daftar transaksi penjualan yang tersimpan.'])]
+#[Title('Riwayat Transaksi')]
+class RiwayatTransaksi extends Component
+{
+    use WithPagination;
+
+    public string $mulai = '';
+
+    public string $sampai = '';
+
+    public bool $showDetail = false;
+
+    public ?int $detailId = null;
+
+    public function mount(): void
+    {
+        $this->authorize('viewAny', TransaksiPenjualan::class);
+        $this->mulai = now()->subDays(29)->toDateString();
+        $this->sampai = now()->toDateString();
+    }
+
+    public function updatingMulai(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSampai(): void
+    {
+        $this->resetPage();
+    }
+
+    public function lihat(int $id): void
+    {
+        $this->authorize('view', TransaksiPenjualan::findOrFail($id));   // kasir hanya miliknya sendiri
+        $this->detailId = $id;
+        $this->showDetail = true;
+    }
+
+    private function query()
+    {
+        $user = auth()->user();
+
+        return TransaksiPenjualan::query()
+            ->when(! $user->isPemilik(), fn ($q) => $q->where('id_user', $user->id_user))
+            ->when($this->mulai && $this->sampai, fn ($q) => $q->whereBetween('tanggal', [$this->mulai.' 00:00:00', $this->sampai.' 23:59:59']));
+    }
+
+    public function render(): View
+    {
+        $ringkas = (clone $this->query());
+
+        return view('livewire.riwayat-transaksi', [
+            'items' => $this->query()->with(['user:id_user,name', 'pembayaran'])->latest('tanggal')->latest('id_penjualan')->paginate(12),
+            'jumlah' => $ringkas->count(),
+            'total' => (float) $ringkas->sum('total'),
+            'detail' => $this->detailId ? TransaksiPenjualan::with(['detailPenjualan.produk', 'pembayaran', 'user:id_user,name'])->find($this->detailId) : null,
+        ]);
+    }
+}

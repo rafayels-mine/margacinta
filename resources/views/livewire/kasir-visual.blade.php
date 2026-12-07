@@ -1,0 +1,70 @@
+@use('App\Support\Format')
+<div class="pb-24 lg:pb-0">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+        {{-- Katalog bergambar --}}
+        <div class="min-w-0">
+            <div class="relative mb-4">
+                <label for="cari" class="sr-only">Cari produk</label>
+                <x-icon name="search" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
+                <input id="cari" type="search" wire:model.live.debounce.300ms="cari" placeholder="Cari produk..." class="input input-pill min-h-[3.25rem]">
+            </div>
+
+            @if ($produkList->isEmpty())
+                <x-card><x-empty-state icon="bag" :title="$cari ? 'Produk tidak ditemukan' : 'Belum ada produk yang siap dijual'" text="Produk harus memiliki harga jual agar muncul di kasir." /></x-card>
+            @else
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+                    @foreach ($produkList as $p)
+                        @php $qty = $keranjang[$p->id_produk] ?? 0; @endphp
+                        <x-product-card wire:key="pos-{{ $p->id_produk }}" :name="$p->nama_produk" :price="Format::rupiah($p->harga_jual)" :image="$p->gambar_url"
+                            :badge="$qty ? $qty.' di keranjang' : null" badge-tone="success"
+                            role="button" tabindex="0" wire:click="tambah({{ $p->id_produk }})"
+                            x-on:keydown.enter.prevent="$wire.tambah({{ $p->id_produk }})" x-on:keydown.space.prevent="$wire.tambah({{ $p->id_produk }})"
+                            :class="$qty ? 'cursor-pointer select-none active:scale-[.98] ring-2 ring-brand-600' : 'cursor-pointer select-none active:scale-[.98]'" />
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        {{-- Keranjang (layar besar) --}}
+        <aside class="hidden lg:block" aria-label="Keranjang">
+            <section class="card sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col p-4">
+                <h2 class="mb-3 flex items-center gap-2"><x-icon name="cart" class="h-6 w-6 text-brand-700" />Keranjang</h2>
+                @include('livewire.partials.keranjang', ['p' => 'd'])
+            </section>
+        </aside>
+    </div>
+
+    {{-- Bilah bawah + lembar keranjang (layar kecil) --}}
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white p-3 shadow-pop lg:hidden">
+        <x-button size="lg" class="w-full justify-between" wire:click="$set('showKeranjang', true)" :disabled="! $jumlahItem">
+            <span class="inline-flex items-center gap-2"><x-icon name="cart" />Keranjang ({{ $jumlahItem }})</span>
+            <span class="tabular-nums">{{ Format::rupiah($this->total) }}</span>
+        </x-button>
+    </div>
+    <x-modal wire="showKeranjang" name="keranjang" title="Keranjang">@include('livewire.partials.keranjang', ['p' => 'm'])</x-modal>
+
+    {{-- Struk --}}
+    <x-modal wire="showStruk" name="struk" title="Transaksi berhasil" max-width="md">
+        @if ($struk)
+            <div class="space-y-3 text-sm">
+                <div class="text-center">
+                    <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-600"><x-icon name="check-circle" class="h-8 w-8" /></span>
+                    <p class="mt-2 font-bold text-slate-900">{{ $struk['nota'] }}</p>
+                    <p class="text-slate-600">{{ $struk['tanggal'] }} · {{ $struk['kasir'] }}</p>
+                </div>
+                <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                    @foreach ($struk['baris'] as $b)
+                        <li class="flex justify-between gap-3 px-3 py-2"><span>{{ $b['nama'] }} <span class="text-slate-500">× {{ Format::angka($b['qty'], 2) }}</span></span><span class="tabular-nums">{{ Format::rupiah($b['subtotal']) }}</span></li>
+                    @endforeach
+                </ul>
+                @if ($struk['diskon'])<div class="flex justify-between"><span>Diskon</span><span class="tabular-nums">-{{ Format::rupiah($struk['diskon']) }}</span></div>@endif
+                @if ($struk['biaya_tambahan'])<div class="flex justify-between"><span>Biaya tambahan</span><span class="tabular-nums">{{ Format::rupiah($struk['biaya_tambahan']) }}</span></div>@endif
+                <div class="flex justify-between text-lg font-extrabold"><span>Total</span><span class="tabular-nums">{{ Format::rupiah($struk['total']) }}</span></div>
+                <div class="flex justify-between"><span>Dibayar ({{ str_replace('_', ' ', $struk['metode']) }})</span><span class="tabular-nums">{{ Format::rupiah($struk['dibayar']) }}</span></div>
+                @if ($struk['kembalian'] > 0)<div class="flex justify-between font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums">{{ Format::rupiah($struk['kembalian']) }}</span></div>@endif
+                @if ($struk['status'] === 'belum_lunas')<x-alert type="warning">Pembayaran belum lunas.</x-alert>@endif
+            </div>
+        @endif
+        <x-slot:footer><x-button size="lg" class="w-full" icon="plus" wire:click="transaksiBaru">Transaksi baru</x-button></x-slot:footer>
+    </x-modal>
+</div>
