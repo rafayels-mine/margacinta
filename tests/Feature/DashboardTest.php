@@ -24,7 +24,7 @@ class DashboardTest extends TestCase
     private function jual(User $u, Produk $p, float $qty, Carbon $waktu): TransaksiPenjualan
     {
         $total = $qty * (float) $p->harga_jual;
-        $t = TransaksiPenjualan::create(['id_user' => $u->id_user, 'tanggal' => $waktu, 'total' => $total]);
+        $t = TransaksiPenjualan::create(['id_user' => $u->id_user, 'tanggal' => $waktu, 'total' => $total, 'payment_status' => 'lunas']);
         DetailPenjualan::create(['id_penjualan' => $t->id_penjualan, 'id_produk' => $p->id_produk, 'kuantitas' => $qty, 'harga_satuan' => $p->harga_jual, 'subtotal' => $total]);
         Pembayaran::create(['id_penjualan' => $t->id_penjualan, 'metode' => 'tunai', 'jumlah' => $total, 'tanggal' => $waktu, 'status' => 'lunas']);
 

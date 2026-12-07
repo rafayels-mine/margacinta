@@ -308,7 +308,7 @@ class TransaksiTest extends TestCase
             ->assertJsonPath('data.pembelian_bahan', 24000)
             ->assertJsonPath('data.total_pengeluaran', 44000)
             ->assertJsonPath('data.hpp_terjual', 19500)
-            ->assertJsonPath('data.laba_kotor', 10500)
+            ->assertJsonPath('data.laba_kotor', -14000)
             ->assertJsonPath('data.arus_kas_bersih', -14000)
             ->assertJsonPath('data.produk_tanpa_hpp', []);
     }

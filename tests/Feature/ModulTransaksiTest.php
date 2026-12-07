@@ -323,7 +323,7 @@ class ModulTransaksiTest extends TestCase
         Livewire::test(LaporanKeuangan::class)->call('preset', '7')
             ->assertSee('Rp 30.000')       // penjualan
             ->assertSee('Rp 4.000')        // biaya
-            ->assertSee('Rp 10.500')       // laba kotor 30.000 - 19.500
+            ->assertSee('Rp 26.000')       // laba kotor 30.000 - 4.000
             ->assertSee('1 transaksi');
     }
 

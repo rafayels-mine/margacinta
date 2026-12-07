@@ -116,6 +116,7 @@ Route::middleware('auth')->group(function () {
         Route::post('pengeluaran', [PengeluaranController::class, 'store']);
         Route::get('pengeluaran/{pengeluaran}', [PengeluaranController::class, 'show']);
 
+        Route::get('laporan/cetak', [LaporanController::class, 'cetak'])->name('laporan.cetak');
         Route::get('laporan/ringkasan', [LaporanController::class, 'ringkasan']);
     });
 
