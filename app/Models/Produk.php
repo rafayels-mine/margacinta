@@ -18,6 +18,8 @@ class Produk extends Model
         'nama_produk',
         'gambar',
         'harga_jual',
+        'stok',
+        'is_active',
         'deskripsi',
     ];
 
@@ -25,6 +27,8 @@ class Produk extends Model
     {
         return [
             'harga_jual' => 'decimal:2',
+            'stok' => 'decimal:2',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -80,6 +84,11 @@ class Produk extends Model
     public function scopePunyaHarga($query)
     {
         return $query->whereNotNull('harga_jual');
+    }
+
+    public function scopeAktif($query)
+    {
+        return $query->where('is_active', true);
     }
 
     /**

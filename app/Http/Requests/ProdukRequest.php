@@ -19,6 +19,8 @@ class ProdukRequest extends FormRequest
             'nama_produk' => ['required', 'string', 'max:255'],
             'gambar' => ['nullable', 'string', 'max:255'],
             'harga_jual' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'stok' => ['sometimes', 'numeric', 'min:0', 'max:9999999999999'],
+            'is_active' => ['sometimes', 'boolean'],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
         ];
     }

@@ -37,9 +37,25 @@ class ModulBiayaTest extends TestCase
 
         $p = Produk::firstWhere('nama_produk', 'Kue Kelapa');
         $this->assertNull($p->harga_jual);
+        $this->assertSame('0.00', $p->stok);
+        $this->assertTrue($p->is_active);
         $this->assertNotNull($p->gambar);
         Storage::disk('public')->assertExists($p->gambar);
         $this->assertStringContainsString('/storage/produk/', $p->gambar_url);
+    }
+
+    public function test_stok_dan_status_produk_dapat_dikelola_dari_form_produk(): void
+    {
+        $p = Produk::create(['nama_produk' => 'Kue Kelapa', 'stok' => 2]);
+        $this->actingAs($this->pemilik());
+
+        Livewire::test(ProdukPage::class)
+            ->call('ubah', $p->id_produk)->assertSet('stok', '2')->assertSet('is_active', true)
+            ->set('stok', '4.5')->set('is_active', false)
+            ->call('simpan')->assertHasNoErrors();
+
+        $this->assertSame('4.50', $p->fresh()->stok);
+        $this->assertFalse($p->fresh()->is_active);
     }
 
     public function test_gambar_bukan_gambar_ditolak(): void

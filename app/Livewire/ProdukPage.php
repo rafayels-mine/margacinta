@@ -34,6 +34,10 @@ class ProdukPage extends Component
 
     public string $harga_jual = '';
 
+    public string $stok = '0';
+
+    public bool $is_active = true;
+
     public string $deskripsi = '';
 
     public ?string $gambar = null;
@@ -71,7 +75,7 @@ class ProdukPage extends Component
     public function tambah(): void
     {
         $this->authorize('create', Produk::class);
-        $this->reset(['editId', 'nama_produk', 'harga_jual', 'deskripsi', 'gambar', 'foto']);
+        $this->reset(['editId', 'nama_produk', 'harga_jual', 'stok', 'is_active', 'deskripsi', 'gambar', 'foto']);
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -85,6 +89,8 @@ class ProdukPage extends Component
         $this->editId = $id;
         $this->nama_produk = $p->nama_produk;
         $this->harga_jual = Format::mentah($p->harga_jual);
+        $this->stok = Format::mentah($p->stok);
+        $this->is_active = $p->is_active;
         $this->deskripsi = (string) $p->deskripsi;
         $this->gambar = $p->gambar;
         $this->foto = null;

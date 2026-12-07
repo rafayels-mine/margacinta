@@ -14,15 +14,16 @@
                     <p class="truncate text-sm font-semibold text-slate-900">{{ $b['produk']->nama_produk }}</p>
                     <p class="text-xs text-slate-600">{{ Format::rupiah($b['produk']->harga_jual) }}</p>
                     <div class="mt-1 flex items-center gap-1">
-                        <button type="button" class="btn btn-secondary btn-sm btn-icon" wire:click="kurang({{ $b['produk']->id_produk }})" aria-label="Kurangi {{ $b['produk']->nama_produk }}"><x-icon name="chevron-down" class="h-4 w-4" /></button>
+                        <button type="button" class="btn btn-secondary btn-icon min-h-tap min-w-[2.75rem]" wire:click="kurang({{ $b['produk']->id_produk }})" aria-label="Kurangi {{ $b['produk']->nama_produk }}"><x-icon name="minus" class="h-4 w-4" /></button>
                         <input type="number" min="0" step="any" inputmode="decimal" value="{{ $b['qty'] }}" aria-label="Jumlah {{ $b['produk']->nama_produk }}"
                                x-on:change="$wire.ubahJumlah({{ $b['produk']->id_produk }}, $event.target.value)" class="input !min-h-0 w-16 px-2 py-1 text-center tabular-nums">
-                        <button type="button" class="btn btn-secondary btn-sm btn-icon" wire:click="tambah({{ $b['produk']->id_produk }})" aria-label="Tambah {{ $b['produk']->nama_produk }}"><x-icon name="plus" class="h-4 w-4" /></button>
+                        <button type="button" class="btn btn-secondary btn-icon min-h-tap min-w-[2.75rem]" wire:click="tambah({{ $b['produk']->id_produk }})" aria-label="Tambah {{ $b['produk']->nama_produk }}"><x-icon name="plus" class="h-4 w-4" /></button>
                     </div>
                 </div>
                 <div class="text-right">
                     <p class="text-sm font-bold tabular-nums">{{ Format::rupiah($b['subtotal']) }}</p>
-                    <button type="button" class="mt-1 text-xs font-semibold text-red-600 hover:underline" wire:click="hapusItem({{ $b['produk']->id_produk }})">Hapus</button>
+                    <button type="button" class="btn btn-ghost btn-icon mt-1 min-h-tap min-w-[2.75rem] text-red-600 hover:bg-red-50"
+                            wire:click="hapusItem({{ $b['produk']->id_produk }})" aria-label="Hapus {{ $b['produk']->nama_produk }}" title="Hapus item"><x-icon name="trash" class="h-4 w-4" /></button>
                 </div>
             </div>
         @empty
@@ -37,10 +38,9 @@
     @if ($this->baris)
         <div class="mt-3 shrink-0 space-y-3 border-t border-slate-200 bg-white pt-3 text-sm">
             <div class="grid grid-cols-2 gap-2">
-                <div><label class="label" for="{{ $p }}-diskon">Diskon (Rp)</label><input id="{{ $p }}-diskon" type="number" min="0" inputmode="numeric" wire:model.live.debounce.400ms="diskon" class="input tabular-nums"></div>
-                <div><label class="label" for="{{ $p }}-tambahan">Biaya tambahan</label><input id="{{ $p }}-tambahan" type="number" min="0" inputmode="numeric" wire:model.live.debounce.400ms="biaya_tambahan" class="input tabular-nums"></div>
+                <x-input-rupiah model="diskon" :live="true" :id="$p.'-diskon'" label="Diskon" placeholder="0" />
+                <x-input-rupiah model="biaya_tambahan" :live="true" :id="$p.'-tambahan'" label="Biaya tambahan" placeholder="0" />
             </div>
-            @error('diskon')<p class="error-text" role="alert">{{ $message }}</p>@enderror
 
             <div class="rounded-xl bg-brand-50 p-3">
                 <div class="flex justify-between text-slate-600"><span>Subtotal</span><span class="tabular-nums">{{ Format::rupiah($this->subtotal) }}</span></div>

@@ -12,14 +12,16 @@
             @if ($produkList->isEmpty())
                 <x-card><x-empty-state icon="bag" :title="$cari ? 'Produk tidak ditemukan' : 'Belum ada produk yang siap dijual'" text="Produk harus memiliki harga jual agar muncul di kasir." /></x-card>
             @else
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+                <div class="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
                     @foreach ($produkList as $p)
                         @php $qty = $keranjang[$p->id_produk] ?? 0; @endphp
-                        <x-product-card wire:key="pos-{{ $p->id_produk }}" :name="$p->nama_produk" :price="Format::rupiah($p->harga_jual)" :image="$p->gambar_url"
-                            :badge="$qty ? $qty.' di keranjang' : null" badge-tone="success"
-                            role="button" tabindex="0" wire:click="tambah({{ $p->id_produk }})"
-                            x-on:keydown.enter.prevent="$wire.tambah({{ $p->id_produk }})" x-on:keydown.space.prevent="$wire.tambah({{ $p->id_produk }})"
-                            :class="$qty ? 'cursor-pointer select-none active:scale-[.98] ring-2 ring-brand-600' : 'cursor-pointer select-none active:scale-[.98]'" />
+                        <button type="button" wire:key="pos-{{ $p->id_produk }}" wire:click="tambah({{ $p->id_produk }})" @disabled((float) $p->stok <= 0)
+                                aria-label="{{ (float) $p->stok > 0 ? 'Tambah '.$p->nama_produk : $p->nama_produk.' — stok habis' }}"
+                                class="h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
+                            <x-product-card :name="$p->nama_produk" :price="Format::rupiah($p->harga_jual)" :image="$p->gambar_url"
+                                :badge="$qty ? $qty.' di keranjang' : null" badge-tone="success" :compact="true" :stock="$p->stok"
+                                :class="$qty ? 'ring-2 ring-brand-600' : ''" />
+                        </button>
                     @endforeach
                 </div>
             @endif

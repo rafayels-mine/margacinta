@@ -23,7 +23,7 @@ class ModulTransaksiTest extends TestCase
 
     private function produk(string $nama = 'Kue A', ?float $harga = 10000): Produk
     {
-        return Produk::create(['nama_produk' => $nama, 'harga_jual' => $harga]);
+        return Produk::create(['nama_produk' => $nama, 'harga_jual' => $harga, 'stok' => 100]);
     }
 
     // ---------------- Kasir Visual ----------------
@@ -126,6 +126,23 @@ class ModulTransaksiTest extends TestCase
 
         Livewire::test(KasirVisual::class)->call('tambah', $p->id_produk)->assertSet('keranjang', [])
             ->assertDispatched('toast', type: 'error', message: 'Produk tidak tersedia atau belum memiliki harga.');
+    }
+
+    public function test_kasir_menampilkan_stok_menyembunyikan_produk_nonaktif_dan_menolak_stok_habis(): void
+    {
+        $tersedia = Produk::create(['nama_produk' => 'Stok Ada', 'harga_jual' => 10000, 'stok' => 1]);
+        $habis = Produk::create(['nama_produk' => 'Stok Habis', 'harga_jual' => 12000, 'stok' => 0]);
+        Produk::create(['nama_produk' => 'Produk Nonaktif', 'harga_jual' => 15000, 'stok' => 5, 'is_active' => false]);
+        $this->actingAs($this->kasir());
+
+        Livewire::test(KasirVisual::class)
+            ->assertSee('Sisa stok: 1,00')->assertSee('Stok Habis')->assertSee('disabled', false)
+            ->assertDontSee('Produk Nonaktif')
+            ->call('tambah', $habis->id_produk)->assertSet('keranjang', [])
+            ->assertDispatched('toast', type: 'error', message: 'Stok produk habis.')
+            ->call('tambah', $tersedia->id_produk)->assertSet('keranjang', [$tersedia->id_produk => 1])
+            ->call('tambah', $tersedia->id_produk)->assertSet('keranjang', [$tersedia->id_produk => 1])
+            ->assertDispatched('toast', type: 'error', message: 'Jumlah melebihi stok yang tersedia.');
     }
 
     public function test_karyawan_produksi_tidak_dapat_membuka_kasir(): void

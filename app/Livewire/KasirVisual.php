@@ -49,9 +49,21 @@ class KasirVisual extends Component
 
     public function tambah(int $id): void
     {
-        $p = Produk::punyaHarga()->find($id);
+        $p = Produk::aktif()->punyaHarga()->find($id);
         if (! $p) {
             $this->galat('Produk tidak tersedia atau belum memiliki harga.');
+
+            return;
+        }
+
+        if ((float) $p->stok <= 0) {
+            $this->galat('Stok produk habis.');
+
+            return;
+        }
+
+        if (($this->keranjang[$id] ?? 0) + 1 > (float) $p->stok) {
+            $this->galat('Jumlah melebihi stok yang tersedia.');
 
             return;
         }
@@ -80,6 +92,20 @@ class KasirVisual extends Component
     public function ubahJumlah(int $id, string $nilai): void
     {
         if (is_numeric($nilai) && (float) $nilai > 0) {
+            $p = Produk::aktif()->punyaHarga()->find($id);
+            if (! $p) {
+                unset($this->keranjang[$id]);
+                $this->galat('Produk tidak tersedia atau belum memiliki harga.');
+
+                return;
+            }
+
+            if ((float) $nilai > (float) $p->stok) {
+                $this->galat('Jumlah melebihi stok yang tersedia.');
+
+                return;
+            }
+
             $this->keranjang[$id] = (float) $nilai == (int) $nilai ? (int) $nilai : (float) $nilai;
         } elseif ($nilai === '' || (is_numeric($nilai) && (float) $nilai <= 0)) {
             unset($this->keranjang[$id]);
@@ -189,7 +215,7 @@ class KasirVisual extends Component
     public function render(): View
     {
         return view('livewire.kasir-visual', [
-            'produkList' => Produk::punyaHarga()->cari($this->cari ?: null)->orderBy('nama_produk')->limit(80)->get(),
+            'produkList' => Produk::aktif()->punyaHarga()->cari($this->cari ?: null)->orderBy('nama_produk')->limit(80)->get(),
             'jumlahItem' => array_sum($this->keranjang),
         ]);
     }

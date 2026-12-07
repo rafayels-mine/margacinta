@@ -27,6 +27,8 @@
                             <x-badge tone="warning">Belum ada BOM</x-badge>
                         @endif
                         @unless ($p->harga_jual)<x-badge tone="neutral" class="ml-1">Belum berharga</x-badge>@endunless
+                        <x-badge tone="neutral" class="ml-1">Stok {{ Format::angka($p->stok, 2) }}</x-badge>
+                        <x-badge :tone="$p->is_active ? 'success' : 'warning'" class="ml-1">{{ $p->is_active ? 'Aktif' : 'Nonaktif' }}</x-badge>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         @if ($lihatBom)<x-button size="sm" variant="secondary" wire:click="bukaBom({{ $p->id_produk }})" icon="package">BOM</x-button>@endif
@@ -47,6 +49,11 @@
         <form wire:submit="simpan" novalidate id="form-produk" class="space-y-4">
             <x-input name="nama_produk" wire:model="nama_produk" label="Nama produk" placeholder="Contoh: Kue Kelapa" required />
             <x-input-rupiah model="harga_jual" label="Harga jual" hint="Boleh dikosongkan; tetapkan nanti lewat Simulasi Margin atau Rekomendasi Harga." />
+            <x-input name="stok" wire:model="stok" type="number" min="0" step="0.01" inputmode="decimal" label="Stok barang jadi" hint="Stok awal produk yang sudah ada adalah 0." required />
+            <label for="is_active" class="inline-flex min-h-tap items-center gap-2 font-medium">
+                <input id="is_active" type="checkbox" wire:model="is_active" class="h-5 w-5 rounded border-slate-300 text-brand-700">
+                Produk aktif (tersedia untuk kasir dan rekomendasi)
+            </label>
             <div>
                 <label for="foto" class="label">Gambar produk</label>
                 <div class="flex items-center gap-4">

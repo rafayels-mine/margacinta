@@ -1,7 +1,7 @@
-@props(['name' => null, 'model' => null, 'label' => null, 'hint' => null, 'required' => false, 'value' => null, 'live' => false])
+@props(['name' => null, 'model' => null, 'label' => null, 'hint' => null, 'required' => false, 'value' => null, 'live' => false, 'id' => null])
 @php
     $kunci = $model ?? $name;
-    $id = 'f-'.str_replace(['[', ']', '.'], '-', $kunci);
+    $id = $id ?? 'f-'.str_replace(['[', ']', '.'], '-', $kunci);
     $error = $errors->first($kunci);
     $awal = $model ? null : old($name, $value);
 @endphp

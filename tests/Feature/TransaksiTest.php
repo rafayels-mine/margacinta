@@ -17,8 +17,8 @@ class TransaksiTest extends TestCase
     private function dua(): array
     {
         return [
-            Produk::create(['nama_produk' => 'Kue A', 'harga_jual' => 10000]),
-            Produk::create(['nama_produk' => 'Kue B', 'harga_jual' => 7500]),
+            Produk::create(['nama_produk' => 'Kue A', 'harga_jual' => 10000, 'stok' => 100]),
+            Produk::create(['nama_produk' => 'Kue B', 'harga_jual' => 7500, 'stok' => 100]),
         ];
     }
 
@@ -163,8 +163,11 @@ class TransaksiTest extends TestCase
     {
         $this->dua();
         Produk::create(['nama_produk' => 'Belum Berharga']);
+        Produk::create(['nama_produk' => 'Nonaktif', 'harga_jual' => 2000, 'stok' => 5, 'is_active' => false]);
 
-        $this->actingAs($this->kasir())->getJson('/penjualan/produk')->assertOk()->assertJsonCount(2, 'data');
+        $response = $this->actingAs($this->kasir())->getJson('/penjualan/produk')->assertOk()->assertJsonCount(2, 'data');
+        $this->assertSame('100.00', $response->json('data.0.stok'));
+        $this->assertSame('100.00', $response->json('data.1.stok'));
     }
 
     // ---------------- Pembelian ----------------

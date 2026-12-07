@@ -15,14 +15,14 @@ class PenjualanController extends Controller
     {
     }
 
-    /** Daftar produk untuk kasir visual (hanya produk yang sudah berharga). */
+    /** Daftar produk aktif untuk kasir visual (hanya produk yang sudah berharga). */
     public function produk(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Produk::class);
 
         return $this->ok(
-            Produk::punyaHarga()->cari($this->cari($request))->orderBy('nama_produk')
-                ->get(['id_produk', 'nama_produk', 'gambar', 'harga_jual'])
+            Produk::aktif()->punyaHarga()->cari($this->cari($request))->orderBy('nama_produk')
+                ->get(['id_produk', 'nama_produk', 'gambar', 'harga_jual', 'stok'])
         );
     }
 
