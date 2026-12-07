@@ -27,7 +27,7 @@
 
         {{-- Keranjang (layar besar) --}}
         <aside class="hidden lg:block" aria-label="Keranjang">
-            <section class="card sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col p-4">
+            <section class="card sticky top-4 flex h-[calc(100vh-2rem)] min-h-0 flex-col overflow-hidden p-4">
                 <h2 class="mb-3 flex items-center gap-2"><x-icon name="cart" class="h-6 w-6 text-brand-700" />Keranjang</h2>
                 @include('livewire.partials.keranjang', ['p' => 'd'])
             </section>
@@ -41,7 +41,11 @@
             <span class="tabular-nums">{{ Format::rupiah($this->total) }}</span>
         </x-button>
     </div>
-    <x-modal wire="showKeranjang" name="keranjang" title="Keranjang">@include('livewire.partials.keranjang', ['p' => 'm'])</x-modal>
+    <x-modal wire="showKeranjang" name="keranjang" title="Keranjang">
+        <div class="flex h-[calc(92vh-7rem)] min-h-0 flex-col">
+            @include('livewire.partials.keranjang', ['p' => 'm'])
+        </div>
+    </x-modal>
 
     {{-- Struk --}}
     <x-modal wire="showStruk" name="struk" title="Transaksi berhasil" max-width="md">

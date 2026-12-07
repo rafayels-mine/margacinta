@@ -1,7 +1,7 @@
 @use('App\Support\Format')
 {{-- Keranjang + pembayaran. $p = awalan id unik (dipakai dua kali: panel desktop dan lembar seluler). --}}
-<div class="flex h-full flex-col">
-    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto">
+<div class="flex h-full min-h-0 flex-col">
+    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1">
         @forelse ($this->baris as $b)
             <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-2.5" wire:key="{{ $p }}-b-{{ $b['produk']->id_produk }}">
                 <div class="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-brand-50 text-brand-300" x-data="{ rusak: false }">
@@ -30,10 +30,12 @@
         @endforelse
     </div>
 
-    @error('items')<x-alert type="danger" class="mt-3">{{ $message }}</x-alert>@enderror
+    @error('items')
+        <div class="mt-3 shrink-0"><x-alert type="danger">{{ $message }}</x-alert></div>
+    @enderror
 
     @if ($this->baris)
-        <div class="mt-3 space-y-3 border-t border-slate-200 pt-3 text-sm">
+        <div class="mt-3 shrink-0 space-y-3 border-t border-slate-200 bg-white pt-3 text-sm">
             <div class="grid grid-cols-2 gap-2">
                 <div><label class="label" for="{{ $p }}-diskon">Diskon (Rp)</label><input id="{{ $p }}-diskon" type="number" min="0" inputmode="numeric" wire:model.live.debounce.400ms="diskon" class="input tabular-nums"></div>
                 <div><label class="label" for="{{ $p }}-tambahan">Biaya tambahan</label><input id="{{ $p }}-tambahan" type="number" min="0" inputmode="numeric" wire:model.live.debounce.400ms="biaya_tambahan" class="input tabular-nums"></div>
