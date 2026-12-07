@@ -21,6 +21,11 @@ class TampilanTest extends TestCase
             ->assertSee('lang="id"', false);
     }
 
+    public function test_pengguna_terautentikasi_dari_halaman_login_diarahkan_ke_dashboard(): void
+    {
+        $this->actingAs($this->kasir())->get('/login')->assertRedirect('/dashboard');
+    }
+
     public function test_login_lewat_form_mengarahkan_ke_dashboard(): void
     {
         User::factory()->kasir()->create(['email' => 'k@x.test', 'password' => 'rahasia123']);

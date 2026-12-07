@@ -25,7 +25,6 @@ use App\Livewire\RekomendasiHargaPage;
 use App\Livewire\RiwayatTransaksi;
 use App\Livewire\SimulasiMargin;
 use App\Livewire\TenagaKerjaPage;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,16 +36,10 @@ use Illuminate\Support\Facades\Route;
 | Otorisasi berlapis: middleware `role` (gerbang kasar) + Policy (per model).
 */
 
-Route::redirect('/', '/dashboard');
+Route::redirect('/', '/login');
 
 // Halaman login (HTML) dan respons 401 untuk klien JSON. Nama `login` dipakai middleware auth.
-Route::get('/login', function (Request $request) {
-    if ($request->expectsJson()) {
-        return response()->json(['pesan' => 'Silakan masuk.'], 401);
-    }
-
-    return $request->user() ? redirect()->route('dashboard') : view('auth.login');
-})->name('login');
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::middleware('auth')->group(function () {
