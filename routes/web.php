@@ -9,6 +9,7 @@ use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\HargaController;
 use App\Http\Controllers\HppController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MidtransCallbackController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PengeluaranController;
 use App\Http\Controllers\PenjualanController;
@@ -41,6 +42,7 @@ Route::redirect('/', '/login');
 // Halaman login (HTML) dan respons 401 untuk klien JSON. Nama `login` dipakai middleware auth.
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/midtrans/callback', MidtransCallbackController::class)->name('midtrans.callback');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [HalamanController::class, 'dashboard'])->name('dashboard');

@@ -23,6 +23,10 @@ class TransaksiPenjualan extends Model
         'biaya_tambahan',
         'total',
         'catatan',
+        'payment_status',
+        'midtrans_order_id',
+        'snap_token',
+        'paid_at',
     ];
 
     protected function casts(): array
@@ -32,6 +36,7 @@ class TransaksiPenjualan extends Model
             'diskon' => 'decimal:2',
             'biaya_tambahan' => 'decimal:2',
             'total' => 'decimal:2',
+            'paid_at' => 'datetime',
         ];
     }
 

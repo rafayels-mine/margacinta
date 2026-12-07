@@ -44,6 +44,8 @@ class TransaksiTest extends TestCase
 
         $this->assertDatabaseCount('detail_penjualan', 2);
         $this->assertDatabaseHas('detail_penjualan', ['id_produk' => $a->id_produk, 'subtotal' => 20000]);
+        $this->assertSame('98.00', $a->fresh()->stok);
+        $this->assertSame('99.00', $b->fresh()->stok);
         $this->assertDatabaseHas('transaksi_penjualan', ['id_user' => $kasir->id_user]);
         $this->assertMatchesRegularExpression('/^NOTA-\d{8}-0001$/', $r->json('data.transaksi.nomor_nota'));
     }
@@ -52,7 +54,7 @@ class TransaksiTest extends TestCase
     {
         [$a] = $this->dua();
         $this->actingAs($this->kasir());
-        $body = ['items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'qris'];
+        $body = ['items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'tunai'];
 
         $n1 = $this->postJson('/penjualan', $body)->json('data.transaksi.nomor_nota');
         $n2 = $this->postJson('/penjualan', $body)->json('data.transaksi.nomor_nota');
@@ -71,22 +73,23 @@ class TransaksiTest extends TestCase
                 ['id_produk' => $a->id_produk, 'kuantitas' => 1],
                 ['id_produk' => $a->id_produk, 'kuantitas' => 2],
             ],
-            'metode' => 'transfer_bank', 'diskon' => 3000, 'biaya_tambahan' => 1000,
+            'metode' => 'tunai', 'jumlah_bayar' => 30000, 'diskon' => 3000, 'biaya_tambahan' => 1000,
         ])->assertCreated()->assertJsonPath('data.transaksi.total', '28000.00');
 
         $this->assertDatabaseCount('detail_penjualan', 1);
         $this->assertDatabaseHas('detail_penjualan', ['kuantitas' => 3]);
     }
 
-    public function test_pembayaran_kurang_menjadi_belum_lunas(): void
+    public function test_pembayaran_tunai_kurang_ditolak(): void
     {
         [$a] = $this->dua();
         $this->actingAs($this->kasir())->postJson('/penjualan', [
             'items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]],
             'metode' => 'tunai', 'jumlah_bayar' => 4000,
-        ])->assertCreated()->assertJsonPath('data.kembalian', 0);
+        ])->assertStatus(422)->assertJsonValidationErrors('jumlah_bayar');
 
-        $this->assertDatabaseHas('pembayaran', ['status' => 'belum_lunas', 'jumlah' => 4000]);
+        $this->assertSame(0, TransaksiPenjualan::count());
+        $this->assertSame('100.00', $a->fresh()->stok);
     }
 
     public function test_non_tunai_tidak_boleh_melebihi_total(): void
@@ -120,7 +123,7 @@ class TransaksiTest extends TestCase
     {
         [$a] = $this->dua();
         $this->actingAs($this->kasir())->postJson('/penjualan', [
-            'items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'qris',
+            'items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'tunai',
         ]);
 
         $a->update(['harga_jual' => 99999]);
@@ -133,7 +136,7 @@ class TransaksiTest extends TestCase
         [$a] = $this->dua();
         $kasir = $this->kasir();
         $id = $this->actingAs($kasir)->postJson('/penjualan', [
-            'items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'qris',
+            'items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'tunai',
         ])->json('data.transaksi.id_penjualan');
 
         $this->putJson("/penjualan/$id")->assertStatus(405);
@@ -148,7 +151,7 @@ class TransaksiTest extends TestCase
         [$a] = $this->dua();
         $k1 = $this->kasir();
         $k2 = $this->kasir();
-        $body = ['items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'qris'];
+        $body = ['items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'tunai'];
 
         $id1 = $this->actingAs($k1)->postJson('/penjualan', $body)->json('data.transaksi.id_penjualan');
         $id2 = $this->actingAs($k2)->postJson('/penjualan', $body)->json('data.transaksi.id_penjualan');
@@ -314,7 +317,7 @@ class TransaksiTest extends TestCase
     {
         [$a] = $this->dua();
         $this->actingAs($this->kasir())->postJson('/penjualan', [
-            'items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'qris',
+            'items' => [['id_produk' => $a->id_produk, 'kuantitas' => 1]], 'metode' => 'tunai',
         ]);
 
         $hari = now()->toDateString();

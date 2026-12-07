@@ -2,9 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\MidtransGatewayException;
 use App\Livewire\Concerns\Beritahu;
 use App\Models\Produk;
 use App\Models\TransaksiPenjualan;
+use App\Services\MidtransSnapService;
 use App\Services\PenjualanService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
@@ -30,6 +32,10 @@ class KasirVisual extends Component
     public string $metode = 'tunai';
 
     public string $jumlah_bayar = '';
+
+    public ?string $snapToken = null;
+
+    public ?string $pendingNota = null;
 
     public string $catatan = '';
 
@@ -123,6 +129,13 @@ class KasirVisual extends Component
         $this->jumlah_bayar = (string) round($this->total, 2);
     }
 
+    public function updatedMetode(string $metode): void
+    {
+        if ($metode !== 'tunai') {
+            $this->jumlah_bayar = '';
+        }
+    }
+
     // ---- Hitungan (selalu dari harga master saat ini) ----
 
     /** @return list<array{produk: Produk, qty: float|int, subtotal: float}> */
@@ -166,6 +179,12 @@ class KasirVisual extends Component
     public function bayar(): void
     {
         $this->authorize('create', TransaksiPenjualan::class);
+        if ($this->snapToken) {
+            $this->dispatch('midtrans-snap', token: $this->snapToken);
+
+            return;
+        }
+
         $this->validate([
             'metode' => ['required', 'in:tunai,transfer_bank,qris'],
             'jumlah_bayar' => ['nullable', 'numeric', 'min:0'],
@@ -175,6 +194,29 @@ class KasirVisual extends Component
         ]);
 
         $items = collect($this->keranjang)->map(fn ($q, $id) => ['id_produk' => $id, 'kuantitas' => $q])->values()->all();
+
+        if ($this->metode !== 'tunai') {
+            $transaksi = app(PenjualanService::class)->buatPending(
+                auth()->user(), $items, $this->metode,
+                $this->jumlah_bayar === '' ? null : (float) $this->jumlah_bayar,
+                $this->diskon === '' ? 0 : (float) $this->diskon,
+                $this->biaya_tambahan === '' ? 0 : (float) $this->biaya_tambahan,
+                $this->catatan ?: null,
+            );
+
+            try {
+                $this->snapToken = app(MidtransSnapService::class)->buatSnapToken($transaksi);
+            } catch (MidtransGatewayException $e) {
+                report($e);
+                $this->galat('Pembayaran tidak dapat dimulai. Periksa konfigurasi Midtrans Sandbox.');
+
+                return;
+            }
+
+            $this->pendingNota = $transaksi->nomor_nota;
+            $this->dispatch('midtrans-snap', token: $this->snapToken);
+            return;
+        }
 
         $hasil = app(PenjualanService::class)->catat(
             auth()->user(), $items, $this->metode,
@@ -204,6 +246,21 @@ class KasirVisual extends Component
         $this->showKeranjang = false;
         $this->showStruk = true;
         $this->sukses('Transaksi '.$t->nomor_nota.' tersimpan.');
+    }
+
+    public function pembayaranSnapSelesai(): void
+    {
+        if (! $this->snapToken) {
+            return;
+        }
+
+        $nota = $this->pendingNota;
+        $this->snapToken = null;
+        $this->pendingNota = null;
+        $this->kosongkan();
+        unset($this->baris, $this->subtotal, $this->total, $this->kembalian);
+        $this->showKeranjang = false;
+        $this->sukses('Order '.$nota.' menunggu konfirmasi pembayaran.');
     }
 
     public function transaksiBaru(): void

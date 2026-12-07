@@ -14,16 +14,17 @@
                     <p class="truncate text-sm font-semibold text-slate-900">{{ $b['produk']->nama_produk }}</p>
                     <p class="text-xs text-slate-600">{{ Format::rupiah($b['produk']->harga_jual) }}</p>
                     <div class="mt-1 flex items-center gap-1">
-                        <button type="button" class="btn btn-secondary btn-icon min-h-tap min-w-[2.75rem]" wire:click="kurang({{ $b['produk']->id_produk }})" aria-label="Kurangi {{ $b['produk']->nama_produk }}"><x-icon name="minus" class="h-4 w-4" /></button>
+                        <button type="button" class="btn btn-secondary btn-icon min-h-tap min-w-[2.75rem]" wire:click="kurang({{ $b['produk']->id_produk }})" @disabled($snapToken) aria-label="Kurangi {{ $b['produk']->nama_produk }}"><x-icon name="minus" class="h-4 w-4" /></button>
                         <input type="number" min="0" step="any" inputmode="decimal" value="{{ $b['qty'] }}" aria-label="Jumlah {{ $b['produk']->nama_produk }}"
-                               x-on:change="$wire.ubahJumlah({{ $b['produk']->id_produk }}, $event.target.value)" class="input !min-h-0 w-16 px-2 py-1 text-center tabular-nums">
-                        <button type="button" class="btn btn-secondary btn-icon min-h-tap min-w-[2.75rem]" wire:click="tambah({{ $b['produk']->id_produk }})" aria-label="Tambah {{ $b['produk']->nama_produk }}"><x-icon name="plus" class="h-4 w-4" /></button>
+                               x-on:change="$wire.ubahJumlah({{ $b['produk']->id_produk }}, $event.target.value)" @disabled($snapToken) class="input !min-h-0 w-16 px-2 py-1 text-center tabular-nums">
+                        <button type="button" class="btn btn-secondary btn-icon min-h-tap min-w-[2.75rem]" wire:click="tambah({{ $b['produk']->id_produk }})" @disabled($snapToken) aria-label="Tambah {{ $b['produk']->nama_produk }}"><x-icon name="plus" class="h-4 w-4" /></button>
                     </div>
                 </div>
                 <div class="text-right">
                     <p class="text-sm font-bold tabular-nums">{{ Format::rupiah($b['subtotal']) }}</p>
                     <button type="button" class="btn btn-ghost btn-icon mt-1 min-h-tap min-w-[2.75rem] text-red-600 hover:bg-red-50"
-                            wire:click="hapusItem({{ $b['produk']->id_produk }})" aria-label="Hapus {{ $b['produk']->nama_produk }}" title="Hapus item"><x-icon name="trash" class="h-4 w-4" /></button>
+                            wire:click="hapusItem({{ $b['produk']->id_produk }})" @disabled($snapToken)
+                            aria-label="Hapus {{ $b['produk']->nama_produk }}" title="Hapus item"><x-icon name="trash" class="h-4 w-4" /></button>
                 </div>
             </div>
         @empty
@@ -51,7 +52,7 @@
                 <legend class="label">Metode pembayaran</legend>
                 <div class="grid grid-cols-3 gap-2">
                     @foreach (['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'] as $k => $label)
-                        <label class="cursor-pointer"><input type="radio" class="peer sr-only" wire:model.live="metode" value="{{ $k }}" name="{{ $p }}-metode">
+                        <label class="cursor-pointer"><input type="radio" class="peer sr-only" wire:model.live="metode" value="{{ $k }}" name="{{ $p }}-metode" @disabled($snapToken)>
                             <span class="btn btn-secondary w-full peer-checked:bg-brand-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">{{ $label }}</span></label>
                     @endforeach
                 </div>
@@ -60,22 +61,26 @@
             @if ($metode === 'tunai')
                 <div>
                     <label class="label" for="{{ $p }}-bayar">Uang diterima (Rp)</label>
-                    <input id="{{ $p }}-bayar" type="number" min="0" inputmode="numeric" wire:model.live.debounce.300ms="jumlah_bayar" placeholder="0" class="input text-lg tabular-nums @error('jumlah_bayar') input-error @enderror">
+                    <input id="{{ $p }}-bayar" type="number" min="0" inputmode="numeric" wire:model.live.debounce.300ms="jumlah_bayar" placeholder="0" @disabled($snapToken) class="input text-lg tabular-nums @error('jumlah_bayar') input-error @enderror">
                     @error('jumlah_bayar')<p class="error-text" role="alert">{{ $message }}</p>@enderror
                     <div class="mt-2 flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-secondary btn-sm" wire:click="uangPas">Uang pas</button>
-                        @foreach ([20000, 50000, 100000] as $n)<button type="button" class="btn btn-secondary btn-sm" wire:click="$set('jumlah_bayar', '{{ $n }}')">{{ Format::angka($n) }}</button>@endforeach
+                        <button type="button" class="btn btn-secondary btn-sm" wire:click="uangPas" @disabled($snapToken)>Uang pas</button>
+                        @foreach ([20000, 50000, 100000] as $n)<button type="button" class="btn btn-secondary btn-sm" wire:click="$set('jumlah_bayar', '{{ $n }}')" @disabled($snapToken)>{{ Format::angka($n) }}</button>@endforeach
                     </div>
                     @if ($this->kembalian !== null)
                         <p class="mt-2 text-base font-semibold {{ $this->kembalian >= 0 ? 'text-emerald-700' : 'text-red-600' }}">
-                            {{ $this->kembalian >= 0 ? 'Kembalian: '.Format::rupiah($this->kembalian) : 'Kurang: '.Format::rupiah(abs($this->kembalian)).' (akan dicatat belum lunas)' }}</p>
+                            {{ $this->kembalian >= 0 ? 'Kembalian: '.Format::rupiah($this->kembalian) : 'Kurang: '.Format::rupiah(abs($this->kembalian)).' (transaksi tidak dapat disimpan)' }}</p>
                     @endif
                 </div>
             @endif
 
+            @if ($snapToken)
+                <x-alert type="info">Order {{ $pendingNota }} sedang menunggu pembayaran. Lanjutkan Snap atau tutup untuk mencoba lagi.</x-alert>
+            @endif
+
             <div class="flex gap-2">
-                <button type="button" class="btn btn-secondary" x-on:click="$store.dialog.confirm({ title: 'Kosongkan keranjang?', message: 'Semua item akan dihapus.', confirmText: 'Ya, kosongkan' }).then(ok => ok && $wire.kosongkan())">Batal</button>
-                <x-button size="lg" class="flex-1" icon="check" wire:click="bayar" wire:loading.attr="disabled" wire:target="bayar">Simpan transaksi</x-button>
+                <button type="button" class="btn btn-secondary" @disabled($snapToken) x-on:click="$store.dialog.confirm({ title: 'Kosongkan keranjang?', message: 'Semua item akan dihapus.', confirmText: 'Ya, kosongkan' }).then(ok => ok && $wire.kosongkan())">Batal</button>
+                <x-button size="lg" class="flex-1" icon="check" wire:click="bayar" wire:loading.attr="disabled" wire:target="bayar">{{ $snapToken ? 'Lanjutkan pembayaran' : 'Simpan transaksi' }}</x-button>
             </div>
         </div>
     @endif

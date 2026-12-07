@@ -36,7 +36,7 @@ trait MembuatData
     {
         $tepung = BahanBaku::create(['nama_bahan' => 'Tepung', 'satuan' => 'kg', 'harga_beli' => 10000]);
         $gula = BahanBaku::create(['nama_bahan' => 'Gula', 'satuan' => 'kg', 'harga_beli' => 5000]);
-        $produk = Produk::create(['nama_produk' => 'Kue Kelapa', 'harga_jual' => $hargaJual]);
+        $produk = Produk::create(['nama_produk' => 'Kue Kelapa', 'harga_jual' => $hargaJual, 'stok' => 100]);
 
         $bom = Bom::create(['id_produk' => $produk->id_produk, 'versi' => '1.0', 'is_active' => true]);
         BomDetail::create(['id_bom' => $bom->id_bom, 'id_bahan' => $tepung->id_bahan, 'jumlah' => 2]);

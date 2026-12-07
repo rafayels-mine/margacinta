@@ -88,17 +88,17 @@ class ModulTransaksiTest extends TestCase
         $this->assertSame('18000.00', TransaksiPenjualan::first()->total);
     }
 
-    public function test_uang_kurang_dicatat_belum_lunas_dan_diskon_berlebih_ditolak(): void
+    public function test_uang_kurang_ditolak_dan_diskon_berlebih_ditolak(): void
     {
         $a = $this->produk('Kue A', 10000);
         $this->actingAs($this->kasir());
 
         Livewire::test(KasirVisual::class)->call('tambah', $a->id_produk)->set('jumlah_bayar', '4000')
-            ->assertSee('Kurang: Rp 6.000')->call('bayar')->assertSee('Pembayaran belum lunas');
-        $this->assertDatabaseHas('pembayaran', ['status' => 'belum_lunas', 'jumlah' => 4000]);
+            ->assertSee('Kurang: Rp 6.000')->call('bayar')->assertHasErrors('jumlah_bayar');
+        $this->assertSame(0, TransaksiPenjualan::count());
 
         Livewire::test(KasirVisual::class)->call('tambah', $a->id_produk)->set('diskon', '99999')->call('bayar')->assertHasErrors('diskon');
-        $this->assertSame(1, TransaksiPenjualan::count());
+        $this->assertSame(0, TransaksiPenjualan::count());
     }
 
     public function test_pembayaran_nontunai_tidak_boleh_melebihi_total(): void

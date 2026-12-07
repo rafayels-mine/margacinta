@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\MidtransGatewayException;
 use App\Http\Requests\PenjualanRequest;
 use App\Models\Produk;
 use App\Models\TransaksiPenjualan;
+use App\Services\MidtransSnapService;
 use App\Services\PenjualanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PenjualanController extends Controller
 {
-    public function __construct(private PenjualanService $penjualan)
+    public function __construct(private PenjualanService $penjualan, private MidtransSnapService $midtrans)
     {
     }
 
@@ -46,17 +48,43 @@ class PenjualanController extends Controller
     {
         $this->authorize('create', TransaksiPenjualan::class);
 
-        $hasil = $this->penjualan->catat(
+        $jumlahBayar = $request->filled('jumlah_bayar') ? (float) $request->input('jumlah_bayar') : null;
+        $diskon = (float) $request->input('diskon', 0);
+        $biayaTambahan = (float) $request->input('biaya_tambahan', 0);
+
+        if ($request->input('metode') === 'tunai') {
+            $hasil = $this->penjualan->catat(
+                $request->user(),
+                $request->input('items'),
+                'tunai',
+                $jumlahBayar,
+                $diskon,
+                $biayaTambahan,
+                $request->input('catatan'),
+            );
+
+            return $this->ok($hasil, 201, 'Transaksi tersimpan.');
+        }
+
+        $transaksi = $this->penjualan->buatPending(
             $request->user(),
             $request->input('items'),
             $request->input('metode'),
-            $request->filled('jumlah_bayar') ? (float) $request->input('jumlah_bayar') : null,
-            (float) $request->input('diskon', 0),
-            (float) $request->input('biaya_tambahan', 0),
+            $jumlahBayar,
+            $diskon,
+            $biayaTambahan,
             $request->input('catatan'),
         );
 
-        return $this->ok($hasil, 201, 'Transaksi tersimpan.');
+        try {
+            $token = $this->midtrans->buatSnapToken($transaksi);
+        } catch (MidtransGatewayException $e) {
+            report($e);
+
+            return response()->json(['message' => 'Pembayaran tidak dapat dimulai. Periksa konfigurasi Midtrans.'], 502);
+        }
+
+        return $this->ok(['transaksi' => $transaksi, 'snap_token' => $token], 201, 'Order pembayaran dibuat.');
     }
 
     public function show(TransaksiPenjualan $penjualan): JsonResponse
