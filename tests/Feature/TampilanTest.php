@@ -75,6 +75,22 @@ class TampilanTest extends TestCase
             ->assertSee('Penjualan')->assertSee('Laporan')->assertSee('Pengeluaran')->assertSee('Pembelian');
     }
 
+    public function test_urutan_menu_pemilik(): void
+    {
+        $html = $this->actingAs($this->pemilik())->get('/dashboard')->getContent();
+        preg_match('/<nav[^>]*aria-label="Navigasi"[^>]*>(.*?)<\/nav>/s', $html, $matches);
+
+        $menu = $matches[1] ?? '';
+        $labels = ['Dashboard', 'Produk', 'Penjualan', 'Riwayat Transaksi', 'Pengeluaran', 'Pembelian', 'Perhitungan', 'Master Data', 'Laporan'];
+        $positions = array_map(fn ($label) => strpos($menu, $label), $labels);
+
+        $this->assertNotContains(false, $positions);
+        $this->assertSame($positions, array_values(array_unique($positions)));
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions);
+    }
+
     public function test_menu_kasir_hanya_kasir_dan_riwayat(): void
     {
         $this->actingAs($this->kasir())->get('/dashboard')

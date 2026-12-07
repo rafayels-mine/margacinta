@@ -18,7 +18,6 @@ return [
             ['label' => 'Riwayat Transaksi', 'route' => 'halaman.transaksi', 'icon' => 'receipt', 'roles' => ['pemilik', 'kasir']],
             ['label' => 'Pengeluaran', 'route' => 'halaman.biaya', 'icon' => 'wallet', 'roles' => ['pemilik']],
             ['label' => 'Pembelian', 'route' => 'halaman.pembelian', 'icon' => 'truck', 'roles' => ['pemilik']],
-            ['label' => 'Laporan', 'route' => 'halaman.laporan', 'icon' => 'chart', 'roles' => ['pemilik']],
         ],
     ],
     [
@@ -37,6 +36,12 @@ return [
             ['label' => 'Bahan Baku', 'route' => 'halaman.bahan-baku', 'icon' => 'package', 'roles' => ['pemilik', 'karyawan_produksi']],
             ['label' => 'Tenaga Kerja', 'route' => 'halaman.tenaga-kerja', 'icon' => 'users', 'roles' => ['pemilik']],
             ['label' => 'Overhead', 'route' => 'halaman.overhead', 'icon' => 'zap', 'roles' => ['pemilik']],
+        ],
+    ],
+    [
+        'judul' => null,
+        'items' => [
+            ['label' => 'Laporan', 'route' => 'halaman.laporan', 'icon' => 'chart', 'roles' => ['pemilik']],
         ],
     ],
     [
