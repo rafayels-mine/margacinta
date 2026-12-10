@@ -26,30 +26,34 @@
             ['route' => 'halaman.produk', 'label' => 'Produk', 'icon' => 'bag', 'roles' => ['karyawan_produksi']],
         ])->filter(fn ($p) => in_array($peran, $p['roles']) && Route::has($p['route']))->values();
     @endphp
-    <section class="relative mb-5 flex min-h-[15rem] items-end overflow-hidden rounded-2xl bg-brand-900 shadow-card sm:min-h-[17rem] sm:items-center">
-        <img src="{{ asset('img/ciwayang-body-rafting.webp') }}" alt="" aria-hidden="true" fetchpriority="high" decoding="async"
-            class="absolute inset-0 h-full w-full object-cover object-[center_35%]">
-        <div class="absolute inset-0 bg-gradient-to-t from-brand-900/95 via-brand-900/70 to-brand-900/30 sm:bg-gradient-to-r sm:from-brand-900/90 sm:via-brand-900/55 sm:to-transparent" aria-hidden="true"></div>
-        <div class="relative w-full max-w-xl p-5 sm:p-10">
-            <p class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm">
+    {{-- Teks selalu di atas panel hijau polos (kontras terjamin); foto tampil utuh di sisi kanan / atas. --}}
+    <section class="mb-5 grid overflow-hidden rounded-2xl bg-brand-800 shadow-card md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div class="relative h-40 md:order-2 md:h-auto md:min-h-[17rem]">
+            <img src="{{ asset('img/ciwayang-body-rafting.webp') }}" alt="Wisata body rafting di Ciwayang, Pangandaran" fetchpriority="high" decoding="async"
+                class="absolute inset-0 h-full w-full object-cover object-[center_35%]">
+            {{-- Sambungan halus foto ke panel hijau --}}
+            <div class="absolute inset-0 bg-gradient-to-t from-brand-800 via-transparent to-transparent md:bg-gradient-to-r md:from-brand-800 md:via-transparent" aria-hidden="true"></div>
+            <p class="absolute bottom-2 right-3 flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white"><x-icon name="pin" class="h-3.5 w-3.5" />Body Rafting Ciwayang, Pangandaran</p>
+        </div>
+        <div class="flex flex-col justify-center p-5 sm:p-8 md:order-1">
+            <p class="inline-flex items-center gap-1.5 self-start rounded-full bg-brand-900 px-3 py-1 text-xs font-semibold text-brand-100">
                 <x-icon name="clock" class="h-3.5 w-3.5" />{{ now()->locale('id')->translatedFormat('l, j F Y') }}
             </p>
-            <p class="mt-3 font-medium text-brand-100">{{ $salam }}, {{ auth()->user()->name }}!</p>
-            <h2 class="mt-1 text-2xl font-extrabold leading-tight text-white drop-shadow sm:text-3xl">Bersama Membangun<br>Desa Wisata Margacinta</h2>
-            <p class="mt-1 text-sm font-medium text-white/85">UMKM Maju, Wisata Berkesan!</p>
+            <p class="mt-3 font-semibold text-sun-400">{{ $salam }}, {{ auth()->user()->name }}!</p>
+            <h2 class="mt-1 text-2xl font-extrabold leading-tight text-white sm:text-3xl">Bersama Membangun<br>Desa Wisata Margacinta</h2>
+            <p class="mt-1 text-sm font-medium text-brand-100">UMKM Maju, Wisata Berkesan!</p>
             @if ($pintasan->isNotEmpty())
-                <div class="mt-4 flex flex-wrap gap-2">
+                <div class="mt-5 flex flex-wrap gap-2">
                     @foreach ($pintasan as $i => $p)
                         <a href="{{ route($p['route']) }}" @class([
-                            'inline-flex min-h-tap items-center gap-2 rounded-xl px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun-400',
+                            'inline-flex min-h-tap items-center gap-2 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun-400 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800',
                             'bg-sun-400 text-brand-900 hover:bg-sun-500' => $i === 0,
-                            'bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm hover:bg-white/25' => $i > 0,
+                            'bg-white text-brand-800 hover:bg-brand-50' => $i > 0,
                         ])><x-icon :name="$p['icon']" class="h-5 w-5" />{{ $p['label'] }}</a>
                     @endforeach
                 </div>
             @endif
         </div>
-        <p class="absolute bottom-2 right-3 hidden items-center gap-1 text-[11px] font-medium text-white/80 sm:flex"><x-icon name="pin" class="h-3.5 w-3.5" />Body Rafting Ciwayang, Pangandaran</p>
     </section>
 
     @if ($ringkasan)
