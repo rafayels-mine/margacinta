@@ -73,7 +73,7 @@ class MidtransSnapService
                     ],
                     'item_details' => $itemDetails,
                     'enabled_payments' => $transaksi->pembayaran->first()?->metode === 'qris'
-                        ? ['qris']
+                        ? ['gopay', 'other_qris']
                         : ['bank_transfer'],
                 ])
                 ->throw();

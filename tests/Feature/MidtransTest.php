@@ -55,7 +55,7 @@ class MidtransTest extends TestCase
                 && $data['transaction_details']['order_id'] === $transaksi->midtrans_order_id
                 && $data['transaction_details']['gross_amount'] === 19500
                 && array_sum(array_map(fn ($item) => $item['price'] * $item['quantity'], $data['item_details'])) === 19500
-                && $data['enabled_payments'] === ['qris'];
+                && $data['enabled_payments'] === ['gopay', 'other_qris'];
         });
     }
 
