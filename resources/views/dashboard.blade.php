@@ -12,17 +12,44 @@
         ->values();
 @endphp
 <x-layouts.app title="Dashboard" subtitle="Selamat datang di Desa Wisata Margacinta!">
-    {{-- Banner --}}
-    <section class="relative mb-5 flex min-h-[13rem] items-center overflow-hidden rounded-2xl bg-brand-100 shadow-card sm:min-h-[15rem]">
-        <img src="{{ asset('img/banner-desa.svg') }}" alt="Ilustrasi Desa Wisata Margacinta: perbukitan, sawah berundak, dan rumah desa" class="absolute inset-0 h-full w-full object-cover object-right">
-        <div class="absolute inset-0 bg-gradient-to-r from-white/95 via-white/90 to-white/60 sm:from-white/95 sm:via-white/50 sm:to-transparent" aria-hidden="true"></div>
-        <div class="relative max-w-md p-6 sm:p-10">
-            <h2 class="text-2xl font-extrabold leading-tight text-brand-800 sm:text-3xl">Bersama Membangun<br>Desa Wisata Margacinta</h2>
-            <p class="mt-2 font-medium text-slate-800">UMKM Maju, Wisata Berkesan!</p>
-            @if ($ringkasan && $ke('halaman.laporan'))
-                <a href="{{ $ke('halaman.laporan') }}" class="btn btn-primary mt-4 rounded-full">Lihat Detail <x-icon name="arrow-right" /></a>
+    {{-- Banner foto wisata desa + sapaan + pintasan sesuai peran --}}
+    @php
+        $jam = now()->hour;
+        $salam = match (true) { $jam < 11 => 'Selamat pagi', $jam < 15 => 'Selamat siang', $jam < 18 => 'Selamat sore', default => 'Selamat malam' };
+        $peran = auth()->user()->role->value;
+        $pintasan = collect([
+            ['route' => 'halaman.kasir', 'label' => 'Buka Kasir', 'icon' => 'cart', 'roles' => ['pemilik', 'kasir']],
+            ['route' => 'halaman.biaya', 'label' => 'Catat Biaya', 'icon' => 'wallet', 'roles' => ['pemilik']],
+            ['route' => 'halaman.hpp', 'label' => 'Hitung HPP', 'icon' => 'calculator', 'roles' => ['pemilik']],
+            ['route' => 'halaman.transaksi', 'label' => 'Riwayat Transaksi', 'icon' => 'receipt', 'roles' => ['kasir']],
+            ['route' => 'halaman.bahan-baku', 'label' => 'Bahan Baku', 'icon' => 'package', 'roles' => ['karyawan_produksi']],
+            ['route' => 'halaman.produk', 'label' => 'Produk', 'icon' => 'bag', 'roles' => ['karyawan_produksi']],
+        ])->filter(fn ($p) => in_array($peran, $p['roles']) && Route::has($p['route']))->values();
+    @endphp
+    <section class="relative mb-5 flex min-h-[15rem] items-end overflow-hidden rounded-2xl bg-brand-900 shadow-card sm:min-h-[17rem] sm:items-center">
+        <img src="{{ asset('img/ciwayang-body-rafting.webp') }}" alt="" aria-hidden="true" fetchpriority="high" decoding="async"
+            class="absolute inset-0 h-full w-full object-cover object-[center_35%]">
+        <div class="absolute inset-0 bg-gradient-to-t from-brand-900/95 via-brand-900/70 to-brand-900/30 sm:bg-gradient-to-r sm:from-brand-900/90 sm:via-brand-900/55 sm:to-transparent" aria-hidden="true"></div>
+        <div class="relative w-full max-w-xl p-5 sm:p-10">
+            <p class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm">
+                <x-icon name="clock" class="h-3.5 w-3.5" />{{ now()->locale('id')->translatedFormat('l, j F Y') }}
+            </p>
+            <p class="mt-3 font-medium text-brand-100">{{ $salam }}, {{ auth()->user()->name }}!</p>
+            <h2 class="mt-1 text-2xl font-extrabold leading-tight text-white drop-shadow sm:text-3xl">Bersama Membangun<br>Desa Wisata Margacinta</h2>
+            <p class="mt-1 text-sm font-medium text-white/85">UMKM Maju, Wisata Berkesan!</p>
+            @if ($pintasan->isNotEmpty())
+                <div class="mt-4 flex flex-wrap gap-2">
+                    @foreach ($pintasan as $i => $p)
+                        <a href="{{ route($p['route']) }}" @class([
+                            'inline-flex min-h-tap items-center gap-2 rounded-xl px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun-400',
+                            'bg-sun-400 text-brand-900 hover:bg-sun-500' => $i === 0,
+                            'bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm hover:bg-white/25' => $i > 0,
+                        ])><x-icon :name="$p['icon']" class="h-5 w-5" />{{ $p['label'] }}</a>
+                    @endforeach
+                </div>
             @endif
         </div>
+        <p class="absolute bottom-2 right-3 hidden items-center gap-1 text-[11px] font-medium text-white/80 sm:flex"><x-icon name="pin" class="h-3.5 w-3.5" />Body Rafting Ciwayang, Pangandaran</p>
     </section>
 
     @if ($ringkasan)
@@ -89,8 +116,8 @@
 
         {{-- Perhitungan penting + Aktivitas --}}
         @php $h = $d['perhitungan']; @endphp
-        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-5">
-            <x-card class="lg:col-span-3">
+        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <x-card class="lg:col-span-2">
                 <div class="mb-4 flex items-center justify-between gap-3">
                     <h2 class="flex items-center gap-2"><x-icon name="calculator" class="h-6 w-6 text-brand-700" />Perhitungan Penting</h2>
                     @if ($ke('halaman.hpp'))<a href="{{ $ke('halaman.hpp') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">Lihat Semua <x-icon name="arrow-right" class="h-4 w-4" /></a>@endif
@@ -105,7 +132,35 @@
                 </div>
             </x-card>
 
-            <x-card class="lg:col-span-2">
+            @php
+                $laris = array_slice($ringkasan['produk_terlaris'], 0, 5);
+                $maksLaris = max(array_column($laris, 'kuantitas') ?: [1]) ?: 1;
+            @endphp
+            <x-card>
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <h2 class="flex items-center gap-2"><x-icon name="star" class="h-6 w-6 text-sun-500" />Produk Terlaris Bulan Ini</h2>
+                    @if ($ke('halaman.laporan'))<a href="{{ $ke('halaman.laporan') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">Laporan <x-icon name="arrow-right" class="h-4 w-4" /></a>@endif
+                </div>
+                @forelse ($laris as $i => $pl)
+                    <div class="flex items-center gap-3 py-2">
+                        <span @class(['grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold', 'bg-sun-400 text-brand-900' => $i === 0, 'bg-brand-50 text-brand-700' => $i > 0])>{{ $i + 1 }}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-baseline justify-between gap-2">
+                                <p class="truncate text-sm font-semibold text-slate-900">{{ $pl['nama_produk'] }}</p>
+                                <p class="shrink-0 text-xs tabular-nums text-slate-600">{{ Format::angka($pl['kuantitas']) }} terjual</p>
+                            </div>
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <div class="h-2 flex-1 overflow-hidden rounded-full bg-brand-50" aria-hidden="true"><div class="h-full rounded-full bg-brand-500" style="width: {{ round($pl['kuantitas'] / $maksLaris * 100) }}%"></div></div>
+                                <p class="w-24 shrink-0 text-right text-xs font-semibold tabular-nums text-brand-700">{{ Format::rupiah($pl['omzet']) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <x-empty-state icon="bag" title="Belum ada penjualan" text="Produk paling laku bulan ini akan muncul di sini." class="py-6" />
+                @endforelse
+            </x-card>
+
+            <x-card>
                 <div class="mb-4 flex items-center justify-between gap-3">
                     <h2 class="flex items-center gap-2"><x-icon name="clock" class="h-6 w-6 text-brand-700" />Aktivitas Terbaru</h2>
                     @if ($ke('halaman.transaksi'))<a href="{{ $ke('halaman.transaksi') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">Lihat Semua <x-icon name="arrow-right" class="h-4 w-4" /></a>@endif

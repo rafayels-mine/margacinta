@@ -182,7 +182,9 @@ class DashboardTest extends TestCase
         RekomendasiHarga::create(['id_hpp' => $h->id_hpp, 'id_produk' => $p->id_produk, 'harga_rekomendasi' => 54000, 'margin_target' => 40, 'status' => 'menunggu']);
 
         $this->actingAs($this->pemilik())->get('/dashboard')->assertOk()
-            ->assertSee('Bersama Membangun')
+            ->assertSee('Bersama Membangun')->assertSee('ciwayang-body-rafting.webp', false)
+            ->assertSee('Buka Kasir')->assertSee('Catat Biaya')->assertSee('Hitung HPP')
+            ->assertSee('Produk Terlaris Bulan Ini')->assertSee('2 terjual')
             ->assertSee('Total Penjualan')->assertSee('Total Pengeluaran')->assertSee('Laba Kotor')->assertSee('Total Transaksi')
             ->assertSee('Perkembangan Keuangan')->assertSee('7 Hari')->assertSee('30 Hari')->assertSee('1 Bulan')
             ->assertSee('role="img"', false)->assertSee('Grafik pendapatan, pengeluaran, dan laba 7 hari terakhir')
