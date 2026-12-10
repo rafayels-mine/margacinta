@@ -32,7 +32,7 @@
     </svg>
 
     <div class="relative flex shrink-0 flex-col items-center px-4 pb-3 pt-6">
-        <a href="{{ route('dashboard') }}" class="rounded-lg" aria-label="DESAMARGA — ke dashboard"><x-logo :light="true" :stacked="true" /></a>
+        <a href="{{ route('dashboard') }}" class="rounded-lg" aria-label="maorrebos — ke dashboard"><x-logo :light="true" /></a>
         <button type="button" class="btn btn-icon btn-sm absolute right-3 top-3 text-white hover:bg-white/10 lg:hidden" x-on:click="sidebar = false" aria-label="Tutup menu"><x-icon name="x" /></button>
     </div>
 

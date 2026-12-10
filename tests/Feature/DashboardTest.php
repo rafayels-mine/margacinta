@@ -207,7 +207,7 @@ class DashboardTest extends TestCase
         $this->actingAs($this->pemilik())->get('/dashboard')
             ->assertSee('Perhitungan')->assertSee('Master Data')
             ->assertSee('Analisis Keuntungan')->assertSee('Harga Rekomendasi (AI)')
-            ->assertSee('Desa Wisata')->assertSee('Margacinta');
+            ->assertSee('maorrebos')->assertSee('POS UMKM · Desa Margacinta');
     }
 
     public function test_api_ringkasan_menyertakan_jumlah_transaksi(): void

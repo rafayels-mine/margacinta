@@ -10,7 +10,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#1f4a2d">
-    <title>{{ $title ? $title.' — ' : '' }}DESAMARGA</title>
+    <title>{{ $title ? $title.' — ' : '' }}maorrebos</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
     <script src="{{ asset('js/app.js') }}?v={{ @filemtime(public_path('js/app.js')) }}"></script>
     @livewireStyles
@@ -25,7 +26,7 @@
         <header class="flex items-center gap-3 px-4 pb-2 pt-4 sm:px-6 lg:px-8 lg:pt-6">
             <button type="button" class="btn btn-neutral btn-icon lg:hidden" x-on:click="sidebar = true" aria-label="Buka menu" aria-controls="sidebar"><x-icon name="menu" class="h-6 w-6" /></button>
             <div class="min-w-0 flex-1">
-                <h1 class="truncate text-2xl sm:text-3xl">{{ $title ?? 'DESAMARGA' }}</h1>
+                <h1 class="truncate text-2xl sm:text-3xl">{{ $title ?? 'maorrebos' }}</h1>
                 @if ($subtitle)<p class="truncate text-sm text-slate-600 sm:text-base">{{ $subtitle }}</p>@endif
             </div>
 
@@ -82,7 +83,7 @@
             {{ $slot }}
         </main>
 
-        <footer class="px-4 py-4 text-center text-xs text-slate-500 sm:px-6 lg:px-8">DESAMARGA · Desa Wisata Margacinta, Pangandaran</footer>
+        <footer class="px-4 py-4 text-center text-xs text-slate-500 sm:px-6 lg:px-8">maorrebos · POS UMKM Desa Wisata Margacinta, Pangandaran</footer>
     </div>
 
     <x-toast-container />

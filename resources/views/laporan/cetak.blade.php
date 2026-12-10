@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Laporan Penjualan DESAMARGA</title>
+    <title>Laporan Penjualan maorrebos</title>
     <style>
         body { color: #17231a; font: 14px/1.45 Arial, sans-serif; margin: 24px auto; max-width: 1100px; padding: 0 20px; }
         h1, h2, p { margin: 0 0 10px; }
@@ -41,7 +41,7 @@
 <body>
     <button class="print-action" type="button" onclick="window.print()">Cetak / Simpan PDF</button>
     <header>
-        <h1>Laporan Penjualan DESAMARGA</h1>
+        <h1>Laporan Penjualan maorrebos</h1>
         <p>Periode {{ Carbon\Carbon::parse($r['periode']['mulai'])->translatedFormat('d M Y') }} – {{ Carbon\Carbon::parse($r['periode']['sampai'])->translatedFormat('d M Y') }}</p>
         <p class="muted">
             Metode: {{ $r['metode'] ? (['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'][$r['metode']] ?? 'Semua metode') : 'Semua metode' }}
