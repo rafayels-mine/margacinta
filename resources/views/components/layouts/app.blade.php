@@ -12,8 +12,8 @@
     <meta name="theme-color" content="#1f4a2d">
     <title>{{ $title ? $title.' — ' : '' }}maorrebos</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
-    <script src="{{ asset('js/app.js') }}?v={{ @filemtime(public_path('js/app.js')) }}"></script>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ \App\Support\Aset::versi('css/app.css') }}">
+    <script src="{{ asset('js/app.js') }}?v={{ \App\Support\Aset::versi('js/app.js') }}"></script>
     @livewireStyles
 </head>
 <body class="h-full" x-data="{ sidebar: false }" x-on:keydown.escape.window="sidebar = false">
