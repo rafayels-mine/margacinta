@@ -181,7 +181,7 @@ class PenjualanService
 
     public function tandaiGagalMidtrans(int $idPenjualan, string $status): void
     {
-        if (! in_array($status, ['gagal', 'kedaluwarsa'], true)) {
+        if (! in_array($status, ['gagal', 'kedaluwarsa', 'dibatalkan'], true)) {
             throw new \InvalidArgumentException('Status pembayaran Midtrans tidak valid.');
         }
 

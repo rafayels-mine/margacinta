@@ -248,6 +248,35 @@ class KasirVisual extends Component
         $this->sukses('Transaksi '.$t->nomor_nota.' tersimpan.');
     }
 
+    public function batalkanPending(): void
+    {
+        if (! $this->snapToken) {
+            return;
+        }
+
+        $nota = $this->pendingNota;
+        $transaksi = $nota ? TransaksiPenjualan::where('nomor_nota', $nota)->first() : null;
+        $status = 'dibatalkan';
+        if ($transaksi) {
+            $this->authorize('view', $transaksi);
+            $status = app(MidtransSnapService::class)->batalkanPending($transaksi);
+        }
+
+        $this->snapToken = null;
+        $this->pendingNota = null;
+
+        if ($status === 'lunas') {
+            $this->kosongkan();
+            unset($this->baris, $this->subtotal, $this->total, $this->kembalian);
+            $this->showKeranjang = false;
+            $this->sukses('Order '.$nota.' ternyata sudah dibayar dan tercatat lunas.');
+
+            return;
+        }
+
+        $this->peringatan('Order '.$nota.' dibatalkan. Stok dilepas; keranjang tetap tersedia untuk dibayar ulang.');
+    }
+
     public function pembayaranSnapSelesai(): void
     {
         if (! $this->snapToken) {

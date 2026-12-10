@@ -146,7 +146,9 @@ class MidtransSnapService
      */
     public function sinkronkanStatus(TransaksiPenjualan $transaksi): string
     {
-        if ($transaksi->payment_status !== 'pending' || ! $transaksi->midtrans_order_id) {
+        // Order non-lunas (termasuk yang sudah dibatalkan) tetap dicek: bila pelanggan
+        // ternyata sudah membayar, uangnya sudah masuk sehingga harus tercatat lunas.
+        if ($transaksi->payment_status === 'lunas' || ! $transaksi->midtrans_order_id) {
             return $transaksi->payment_status;
         }
 
@@ -195,6 +197,35 @@ class MidtransSnapService
         $this->terapkanStatus($transaksi, $data['transaction_status'], $data['fraud_status'] ?? null, $konteks);
 
         return $transaksi->fresh()->payment_status;
+    }
+
+    /**
+     * Batalkan order pending agar stok yang dicadangkan dilepas. Status dicek ke
+     * Midtrans dulu: order yang ternyata sudah dibayar ditandai lunas, bukan dibatalkan.
+     *
+     * @return string payment_status akhir
+     */
+    public function batalkanPending(TransaksiPenjualan $transaksi): string
+    {
+        if ($transaksi->payment_status !== 'pending') {
+            return $transaksi->payment_status;
+        }
+
+        try {
+            $status = $this->sinkronkanStatus($transaksi);
+        } catch (MidtransGatewayException $e) {
+            report($e);
+            $status = $transaksi->fresh()->payment_status;
+        }
+
+        if ($status !== 'pending') {
+            return $status;
+        }
+
+        $this->penjualan->tandaiGagalMidtrans($transaksi->id_penjualan, 'dibatalkan');
+        Log::info('Order Midtrans dibatalkan dari aplikasi.', ['order_id' => $transaksi->midtrans_order_id]);
+
+        return 'dibatalkan';
     }
 
     private function verifikasiLewatApi(string $orderId, array $konteks): void

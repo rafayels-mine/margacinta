@@ -243,6 +243,73 @@ class MidtransTest extends TestCase
         $this->assertSame('lunas', $transaksi->fresh()->payment_status);
     }
 
+    public function test_kasir_membatalkan_order_pending_melepas_stok_dan_mempertahankan_keranjang(): void
+    {
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response(['token' => 'tok'], 201),
+            'https://api.sandbox.midtrans.com/v2/*' => Http::response(['status_code' => '404', 'status_message' => "Transaction doesn't exist."]),
+        ]);
+        $produk = Produk::create(['nama_produk' => 'Kue A', 'harga_jual' => 10000, 'stok' => 5]);
+        $this->actingAs($this->kasir());
+
+        Livewire::test(KasirVisual::class)
+            ->call('tambah', $produk->id_produk)
+            ->set('metode', 'qris')
+            ->call('bayar')
+            ->call('batalkanPending')
+            ->assertSet('snapToken', null)
+            ->assertSet('keranjang', [$produk->id_produk => 1]);
+
+        $this->assertSame('dibatalkan', TransaksiPenjualan::firstOrFail()->payment_status);
+
+        // Stok yang tadinya dicadangkan kini bisa dijual penuh.
+        $this->postJson('/penjualan', [
+            'items' => [['id_produk' => $produk->id_produk, 'kuantitas' => 5]],
+            'metode' => 'tunai',
+        ])->assertCreated();
+    }
+
+    public function test_batalkan_order_yang_ternyata_sudah_dibayar_menjadi_lunas(): void
+    {
+        $transaksi = $this->orderPending(1);
+        Http::fake(['https://api.sandbox.midtrans.com/v2/*' => Http::response($this->statusApi($transaksi, 'settlement'))]);
+        $this->actingAs($this->pemilik());
+
+        Livewire::test(\App\Livewire\RiwayatTransaksi::class)
+            ->call('batalkan', $transaksi->id_penjualan)
+            ->assertDispatched('toast', type: 'success');
+
+        $this->assertSame('lunas', $transaksi->fresh()->payment_status);
+    }
+
+    public function test_order_dibatalkan_yang_dibayar_belakangan_tetap_tercatat_lunas(): void
+    {
+        $transaksi = $this->orderPending(1);
+        Http::fake(['https://api.sandbox.midtrans.com/v2/*' => Http::response(['status_code' => '404'])]);
+        app(\App\Services\MidtransSnapService::class)->batalkanPending($transaksi);
+        $this->assertSame('dibatalkan', $transaksi->fresh()->payment_status);
+
+        $this->postJson('/midtrans/callback', $this->notifikasi($transaksi->fresh(), 'settlement'))->assertOk();
+
+        $this->assertSame('lunas', $transaksi->fresh()->payment_status);
+    }
+
+    public function test_total_riwayat_hanya_menghitung_transaksi_lunas(): void
+    {
+        $this->orderPending(1);   // Rp 10.000, pending
+        $produk = Produk::create(['nama_produk' => 'Kue Tunai', 'harga_jual' => 7000, 'stok' => 5]);
+        $this->actingAs($this->pemilik())->postJson('/penjualan', [
+            'items' => [['id_produk' => $produk->id_produk, 'kuantitas' => 1]],
+            'metode' => 'tunai',
+        ])->assertCreated();
+
+        Livewire::test(\App\Livewire\RiwayatTransaksi::class)
+            ->assertViewHas('jumlah', 2)
+            ->assertViewHas('menunggu', 1)
+            ->assertViewHas('total', 7000.0)
+            ->assertSee('Menunggu');
+    }
+
     private function orderPending(int $qty): TransaksiPenjualan
     {
         $produk = Produk::create(['nama_produk' => 'Kue Uji', 'harga_jual' => 10000, 'stok' => 10]);

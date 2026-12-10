@@ -77,6 +77,23 @@ class RiwayatTransaksi extends Component
         };
     }
 
+    public function batalkan(int $id): void
+    {
+        $transaksi = TransaksiPenjualan::findOrFail($id);
+        $this->authorize('view', $transaksi);
+
+        if ($transaksi->payment_status !== 'pending') {
+            $this->peringatan('Hanya order yang menunggu pembayaran yang dapat dibatalkan.');
+
+            return;
+        }
+
+        $status = app(MidtransSnapService::class)->batalkanPending($transaksi);
+        $status === 'dibatalkan'
+            ? $this->peringatan('Order '.$transaksi->nomor_nota.' dibatalkan dan stoknya dilepas.')
+            : $this->sukses('Order '.$transaksi->nomor_nota.' ternyata sudah '.($status === 'lunas' ? 'dibayar dan tercatat lunas.' : $status.'.'));
+    }
+
     private function query()
     {
         $user = auth()->user();
@@ -92,8 +109,9 @@ class RiwayatTransaksi extends Component
 
         return view('livewire.riwayat-transaksi', [
             'items' => $this->query()->with(['user:id_user,name', 'pembayaran'])->latest('tanggal')->latest('id_penjualan')->paginate(12),
-            'jumlah' => $ringkas->count(),
-            'total' => (float) $ringkas->sum('total'),
+            'jumlah' => (clone $ringkas)->count(),
+            'menunggu' => (clone $ringkas)->where('payment_status', 'pending')->count(),
+            'total' => (float) (clone $ringkas)->where('payment_status', 'lunas')->sum('total'),
             'detail' => $this->detailId ? TransaksiPenjualan::with(['detailPenjualan.produk', 'pembayaran', 'user:id_user,name'])->find($this->detailId) : null,
         ]);
     }

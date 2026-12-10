@@ -75,11 +75,15 @@
             @endif
 
             @if ($snapToken)
-                <x-alert type="info">Order {{ $pendingNota }} sedang menunggu pembayaran. Lanjutkan Snap atau tutup untuk mencoba lagi.</x-alert>
+                <x-alert type="info">Order {{ $pendingNota }} sedang menunggu pembayaran. Lanjutkan pembayaran, atau tekan Batal untuk membatalkan order.</x-alert>
             @endif
 
             <div class="flex gap-2">
-                <button type="button" class="btn btn-secondary" @disabled($snapToken) x-on:click="$store.dialog.confirm({ title: 'Kosongkan keranjang?', message: 'Semua item akan dihapus.', confirmText: 'Ya, kosongkan' }).then(ok => ok && $wire.kosongkan())">Batal</button>
+                @if ($snapToken)
+                    <button type="button" class="btn btn-secondary" wire:loading.attr="disabled" wire:target="batalkanPending" x-on:click="$store.dialog.confirm({ title: 'Batalkan order?', message: @js('Order '.$pendingNota.' akan dibatalkan dan stoknya dilepas. Jika pelanggan ternyata sudah membayar, order otomatis tercatat lunas.'), confirmText: 'Ya, batalkan' }).then(ok => ok && $wire.batalkanPending())">Batal</button>
+                @else
+                    <button type="button" class="btn btn-secondary" x-on:click="$store.dialog.confirm({ title: 'Kosongkan keranjang?', message: 'Semua item akan dihapus.', confirmText: 'Ya, kosongkan' }).then(ok => ok && $wire.kosongkan())">Batal</button>
+                @endif
                 <x-button size="lg" class="flex-1" icon="check" wire:click="bayar" wire:loading.attr="disabled" wire:target="bayar">{{ $snapToken ? 'Lanjutkan pembayaran' : 'Simpan transaksi' }}</x-button>
             </div>
         </div>

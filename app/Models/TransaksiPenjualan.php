@@ -65,6 +65,34 @@ class TransaksiPenjualan extends Model
     }
 
     /**
+     * Label status pembayaran untuk tampilan.
+     */
+    public function labelStatusBayar(): string
+    {
+        return match ($this->payment_status) {
+            'lunas' => 'Lunas',
+            'pending' => 'Menunggu',
+            'gagal' => 'Gagal',
+            'kedaluwarsa' => 'Kedaluwarsa',
+            'dibatalkan' => 'Dibatalkan',
+            default => ucfirst((string) $this->payment_status),
+        };
+    }
+
+    /**
+     * Warna badge status pembayaran (success | warning | danger | neutral).
+     */
+    public function toneStatusBayar(): string
+    {
+        return match ($this->payment_status) {
+            'lunas' => 'success',
+            'pending' => 'warning',
+            'gagal' => 'danger',
+            default => 'neutral',
+        };
+    }
+
+    /**
      * Scope: transaksi pada rentang tanggal tertentu.
      */
     public function scopePeriode($query, string $mulai, string $sampai)
