@@ -34,6 +34,9 @@
                 @if ((float) $detail->biaya_tambahan)<div class="flex justify-between"><span>Biaya tambahan</span><span class="tabular-nums">{{ Format::rupiah($detail->biaya_tambahan) }}</span></div>@endif
                 <div class="flex justify-between text-lg font-extrabold"><span>Total</span><span class="tabular-nums">{{ Format::rupiah($detail->total) }}</span></div>
                 @foreach ($detail->pembayaran as $b)<div class="flex justify-between text-slate-600"><span>{{ str_replace('_', ' ', $b->metode) }} · {{ $b->status === 'lunas' ? 'lunas' : 'belum lunas' }}</span><span class="tabular-nums">{{ Format::rupiah($b->jumlah) }}</span></div>@endforeach
+                @if ($detail->payment_status === 'pending' && $detail->midtrans_order_id)
+                    <x-button variant="secondary" class="w-full" wire:click="cekStatus({{ $detail->id_penjualan }})" wire:loading.attr="disabled" wire:target="cekStatus">Cek status pembayaran</x-button>
+                @endif
                 <p class="text-xs text-slate-500">Transaksi yang sudah tersimpan tidak dapat diubah atau dihapus, dan sistem tidak menyediakan retur (BR-10).</p>
             </div>
         @endif

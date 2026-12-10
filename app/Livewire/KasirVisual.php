@@ -255,12 +255,24 @@ class KasirVisual extends Component
         }
 
         $nota = $this->pendingNota;
+        $status = 'pending';
+        $transaksi = $nota ? TransaksiPenjualan::where('nomor_nota', $nota)->first() : null;
+        if ($transaksi) {
+            try {
+                $status = app(MidtransSnapService::class)->sinkronkanStatus($transaksi);
+            } catch (MidtransGatewayException $e) {
+                report($e);
+            }
+        }
+
         $this->snapToken = null;
         $this->pendingNota = null;
         $this->kosongkan();
         unset($this->baris, $this->subtotal, $this->total, $this->kembalian);
         $this->showKeranjang = false;
-        $this->sukses('Order '.$nota.' menunggu konfirmasi pembayaran.');
+        $this->sukses($status === 'lunas'
+            ? 'Pembayaran '.$nota.' lunas.'
+            : 'Order '.$nota.' menunggu konfirmasi pembayaran.');
     }
 
     public function transaksiBaru(): void

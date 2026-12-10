@@ -2,7 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\MidtransGatewayException;
+use App\Livewire\Concerns\Beritahu;
 use App\Models\TransaksiPenjualan;
+use App\Services\MidtransSnapService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -13,7 +16,7 @@ use Livewire\WithPagination;
 #[Title('Riwayat Transaksi')]
 class RiwayatTransaksi extends Component
 {
-    use WithPagination;
+    use Beritahu, WithPagination;
 
     public string $mulai = '';
 
@@ -45,6 +48,33 @@ class RiwayatTransaksi extends Component
         $this->authorize('view', TransaksiPenjualan::findOrFail($id));   // kasir hanya miliknya sendiri
         $this->detailId = $id;
         $this->showDetail = true;
+    }
+
+    public function cekStatus(int $id): void
+    {
+        $transaksi = TransaksiPenjualan::findOrFail($id);
+        $this->authorize('view', $transaksi);
+
+        if ($transaksi->payment_status !== 'pending') {
+            $this->peringatan('Transaksi ini tidak sedang menunggu pembayaran.');
+
+            return;
+        }
+
+        try {
+            $status = app(MidtransSnapService::class)->sinkronkanStatus($transaksi);
+        } catch (MidtransGatewayException $e) {
+            report($e);
+            $this->galat($e->getMessage());
+
+            return;
+        }
+
+        match ($status) {
+            'lunas' => $this->sukses('Pembayaran '.$transaksi->nomor_nota.' lunas.'),
+            'pending' => $this->peringatan('Pembayaran '.$transaksi->nomor_nota.' belum diterima Midtrans.'),
+            default => $this->peringatan('Pembayaran '.$transaksi->nomor_nota.' '.$status.'.'),
+        };
     }
 
     private function query()

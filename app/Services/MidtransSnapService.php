@@ -116,8 +116,10 @@ class MidtransSnapService
 
         $expected = hash('sha512', $data['order_id'].$data['status_code'].$data['gross_amount'].$serverKey);
         if (! hash_equals($expected, strtolower($data['signature_key']))) {
-            Log::warning('Notifikasi Midtrans ditolak: signature tidak cocok dengan MIDTRANS_SERVER_KEY.', $konteks);
-            abort(403, 'Signature Midtrans tidak valid.');
+            Log::warning('Signature notifikasi Midtrans tidak cocok; verifikasi lewat Get Status API.', $konteks);
+            $this->verifikasiLewatApi($data['order_id'], $konteks);
+
+            return;
         }
 
         $transaksi = TransaksiPenjualan::where('midtrans_order_id', $data['order_id'])->first();
@@ -133,12 +135,90 @@ class MidtransSnapService
             abort(409, 'Nominal notifikasi Midtrans tidak sesuai dengan transaksi.');
         }
 
-        $status = $data['transaction_status'];
-        if ($status === 'settlement' || ($status === 'capture' && ($data['fraud_status'] ?? null) === 'accept')) {
+        $this->terapkanStatus($transaksi, $data['transaction_status'], $data['fraud_status'] ?? null, $konteks);
+    }
+
+    /**
+     * Tanyakan status order langsung ke Midtrans (Get Status API) lalu terapkan.
+     * Sumber kebenaran yang tidak bergantung pada webhook; butuh izin Core API: Read.
+     *
+     * @return string payment_status transaksi setelah sinkronisasi
+     */
+    public function sinkronkanStatus(TransaksiPenjualan $transaksi): string
+    {
+        if ($transaksi->payment_status !== 'pending' || ! $transaksi->midtrans_order_id) {
+            return $transaksi->payment_status;
+        }
+
+        $serverKey = config('services.midtrans.server_key');
+        if (! $serverKey) {
+            throw new MidtransGatewayException('MIDTRANS_SERVER_KEY belum dikonfigurasi.');
+        }
+
+        $baseUrl = config('services.midtrans.is_production')
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+        $orderId = $transaksi->midtrans_order_id;
+
+        try {
+            $response = Http::withBasicAuth($serverKey, '')
+                ->acceptJson()
+                ->timeout(15)
+                ->get($baseUrl.'/v2/'.rawurlencode($orderId).'/status');
+        } catch (ConnectionException $e) {
+            throw new MidtransGatewayException('Midtrans tidak dapat dihubungi untuk cek status.', previous: $e);
+        }
+
+        $data = $response->json() ?? [];
+        $kode = (string) ($data['status_code'] ?? $response->status());
+
+        if (in_array($kode, ['401', '403'], true) || in_array($response->status(), [401, 403], true)) {
+            throw new MidtransGatewayException('Server Key Midtrans tidak punya izin cek status (aktifkan Core API: Read).');
+        }
+        if ($kode === '404') {
+            // Pelanggan belum memilih metode bayar: Midtrans belum punya transaksinya.
+            return $transaksi->payment_status;
+        }
+        if (! $response->successful() || ($data['order_id'] ?? null) !== $orderId || ! isset($data['transaction_status'])) {
+            throw new MidtransGatewayException('Respons cek status Midtrans tidak valid.');
+        }
+
+        $konteks = ['order_id' => $orderId, 'transaction_status' => $data['transaction_status'], 'sumber' => 'get_status_api'];
+        $grossAmount = number_format((float) ($data['gross_amount'] ?? 0), 2, '.', '');
+        $expectedAmount = number_format((float) $transaksi->total, 2, '.', '');
+        if (! hash_equals($expectedAmount, $grossAmount)) {
+            Log::warning('Status Midtrans diabaikan: nominal berbeda.', $konteks + ['gross_amount' => $grossAmount, 'total_transaksi' => $expectedAmount]);
+
+            return $transaksi->payment_status;
+        }
+
+        $this->terapkanStatus($transaksi, $data['transaction_status'], $data['fraud_status'] ?? null, $konteks);
+
+        return $transaksi->fresh()->payment_status;
+    }
+
+    private function verifikasiLewatApi(string $orderId, array $konteks): void
+    {
+        $transaksi = TransaksiPenjualan::where('midtrans_order_id', $orderId)->first();
+        if (! $transaksi) {
+            abort(403, 'Signature Midtrans tidak valid.');
+        }
+
+        try {
+            $this->sinkronkanStatus($transaksi);
+        } catch (MidtransGatewayException $e) {
+            Log::warning('Notifikasi Midtrans ditolak: signature tidak cocok dan cek status gagal.', $konteks + ['alasan' => $e->getMessage()]);
+            abort(403, 'Signature Midtrans tidak valid.');
+        }
+    }
+
+    private function terapkanStatus(TransaksiPenjualan $transaksi, string $status, ?string $fraudStatus, array $konteks): void
+    {
+        if ($status === 'settlement' || ($status === 'capture' && $fraudStatus === 'accept')) {
             try {
                 $this->penjualan->tandaiLunasMidtrans($transaksi->id_penjualan);
             } catch (ValidationException $e) {
-                Log::error('Notifikasi Midtrans lunas gagal diproses.', $konteks + ['alasan' => $e->getMessage()]);
+                Log::error('Pembayaran Midtrans lunas gagal diproses.', $konteks + ['alasan' => $e->getMessage()]);
                 throw $e;
             }
             Log::info('Transaksi Midtrans ditandai lunas.', $konteks);

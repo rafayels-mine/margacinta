@@ -169,6 +169,103 @@ class MidtransTest extends TestCase
             ->assertSet('snapToken', 'livewire-token');
     }
 
+    public function test_signature_tidak_cocok_tetap_lunas_jika_get_status_api_settlement(): void
+    {
+        $transaksi = $this->orderPending(2);
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/*' => Http::response($this->statusApi($transaksi, 'settlement')),
+        ]);
+        $payload = $this->notifikasi($transaksi, 'settlement');
+        $payload['signature_key'] = str_repeat('a', 128);
+
+        $this->postJson('/midtrans/callback', $payload)->assertOk();
+
+        $this->assertSame('lunas', $transaksi->fresh()->payment_status);
+        $this->assertSame('8.00', $transaksi->detailPenjualan()->first()->produk->fresh()->stok);
+    }
+
+    public function test_status_api_nominal_berbeda_tidak_melunasi(): void
+    {
+        $transaksi = $this->orderPending(1);
+        $respons = $this->statusApi($transaksi, 'settlement');
+        $respons['gross_amount'] = '1.00';
+        Http::fake(['https://api.sandbox.midtrans.com/v2/*' => Http::response($respons)]);
+
+        $status = app(\App\Services\MidtransSnapService::class)->sinkronkanStatus($transaksi);
+
+        $this->assertSame('pending', $status);
+    }
+
+    public function test_status_api_tanpa_izin_memberi_pesan_jelas(): void
+    {
+        $transaksi = $this->orderPending(1);
+        Http::fake(['https://api.sandbox.midtrans.com/v2/*' => Http::response(['error' => 'Forbidden'], 403)]);
+
+        $this->expectException(\App\Exceptions\MidtransGatewayException::class);
+        $this->expectExceptionMessage('Core API: Read');
+        app(\App\Services\MidtransSnapService::class)->sinkronkanStatus($transaksi);
+    }
+
+    public function test_kasir_langsung_lunas_setelah_snap_selesai(): void
+    {
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response(['token' => 'tok'], 201),
+            'https://api.sandbox.midtrans.com/v2/*' => function (Request $request) {
+                $transaksi = TransaksiPenjualan::firstOrFail();
+
+                return Http::response($this->statusApi($transaksi, 'settlement'));
+            },
+        ]);
+        $produk = Produk::create(['nama_produk' => 'Kue A', 'harga_jual' => 10000, 'stok' => 5]);
+        $this->actingAs($this->kasir());
+
+        Livewire::test(KasirVisual::class)
+            ->call('tambah', $produk->id_produk)
+            ->set('metode', 'qris')
+            ->call('bayar')
+            ->call('pembayaranSnapSelesai')
+            ->assertDispatched('toast', type: 'success', message: 'Pembayaran '.TransaksiPenjualan::firstOrFail()->nomor_nota.' lunas.');
+
+        $this->assertSame('lunas', TransaksiPenjualan::firstOrFail()->payment_status);
+        $this->assertSame('4.00', $produk->fresh()->stok);
+    }
+
+    public function test_riwayat_cek_status_melunasi_order_pending(): void
+    {
+        $transaksi = $this->orderPending(1);
+        Http::fake(['https://api.sandbox.midtrans.com/v2/*' => Http::response($this->statusApi($transaksi, 'settlement'))]);
+        $this->actingAs($this->pemilik());
+
+        Livewire::test(\App\Livewire\RiwayatTransaksi::class)
+            ->call('cekStatus', $transaksi->id_penjualan)
+            ->assertDispatched('toast', type: 'success');
+
+        $this->assertSame('lunas', $transaksi->fresh()->payment_status);
+    }
+
+    private function orderPending(int $qty): TransaksiPenjualan
+    {
+        $produk = Produk::create(['nama_produk' => 'Kue Uji', 'harga_jual' => 10000, 'stok' => 10]);
+
+        return app(\App\Services\PenjualanService::class)->buatPending(
+            $this->kasir(), [['id_produk' => $produk->id_produk, 'kuantitas' => $qty]], 'qris'
+        );
+    }
+
+    /**
+     * @return array<string,string>
+     */
+    private function statusApi(TransaksiPenjualan $transaksi, string $status): array
+    {
+        return [
+            'status_code' => '200',
+            'order_id' => (string) $transaksi->midtrans_order_id,
+            'gross_amount' => number_format((float) $transaksi->total, 2, '.', ''),
+            'transaction_status' => $status,
+            'fraud_status' => 'accept',
+        ];
+    }
+
     /**
      * @return array<string,string>
      */

@@ -1,8 +1,8 @@
 @use('App\Support\Format')
 <div class="pb-24 lg:pb-0"
      x-on:midtrans-snap.window="if (window.snap) { window.snap.pay($event.detail.token, {
-        onSuccess: () => { $wire.pembayaranSnapSelesai(); window.toast('success', 'Pembayaran berhasil diteruskan ke server.'); },
-        onPending: () => { $wire.pembayaranSnapSelesai(); window.toast('warning', 'Pembayaran menunggu konfirmasi.'); },
+        onSuccess: () => $wire.pembayaranSnapSelesai(),
+        onPending: () => $wire.pembayaranSnapSelesai(),
         onError: () => window.toast('error', 'Pembayaran gagal diproses. Silakan coba kembali.'),
         onClose: () => window.toast('warning', 'Pembayaran belum selesai. Pilih Simpan transaksi untuk mencoba lagi.')
      }); } else { window.toast('error', 'Layanan pembayaran belum siap. Periksa koneksi lalu coba lagi.'); }">
