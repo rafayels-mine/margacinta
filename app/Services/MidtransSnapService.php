@@ -8,6 +8,7 @@ use App\Support\Format;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class MidtransSnapService
@@ -105,21 +106,42 @@ class MidtransSnapService
             throw new MidtransGatewayException('MIDTRANS_SERVER_KEY belum dikonfigurasi.');
         }
 
+        $konteks = [
+            'order_id' => $data['order_id'],
+            'transaction_status' => $data['transaction_status'],
+            'status_code' => $data['status_code'],
+            'gross_amount' => $data['gross_amount'],
+        ];
+        Log::info('Notifikasi Midtrans diterima.', $konteks);
+
         $expected = hash('sha512', $data['order_id'].$data['status_code'].$data['gross_amount'].$serverKey);
         if (! hash_equals($expected, strtolower($data['signature_key']))) {
+            Log::warning('Notifikasi Midtrans ditolak: signature tidak cocok dengan MIDTRANS_SERVER_KEY.', $konteks);
             abort(403, 'Signature Midtrans tidak valid.');
         }
 
-        $transaksi = TransaksiPenjualan::where('midtrans_order_id', $data['order_id'])->firstOrFail();
+        $transaksi = TransaksiPenjualan::where('midtrans_order_id', $data['order_id'])->first();
+        if (! $transaksi) {
+            Log::warning('Notifikasi Midtrans ditolak: order tidak ditemukan.', $konteks);
+            abort(404, 'Order Midtrans tidak ditemukan.');
+        }
+
         $grossAmount = number_format((float) $data['gross_amount'], 2, '.', '');
         $expectedAmount = number_format((float) $transaksi->total, 2, '.', '');
         if (! hash_equals($expectedAmount, $grossAmount)) {
+            Log::warning('Notifikasi Midtrans ditolak: nominal berbeda.', $konteks + ['total_transaksi' => $expectedAmount]);
             abort(409, 'Nominal notifikasi Midtrans tidak sesuai dengan transaksi.');
         }
 
         $status = $data['transaction_status'];
         if ($status === 'settlement' || ($status === 'capture' && ($data['fraud_status'] ?? null) === 'accept')) {
-            $this->penjualan->tandaiLunasMidtrans($transaksi->id_penjualan);
+            try {
+                $this->penjualan->tandaiLunasMidtrans($transaksi->id_penjualan);
+            } catch (ValidationException $e) {
+                Log::error('Notifikasi Midtrans lunas gagal diproses.', $konteks + ['alasan' => $e->getMessage()]);
+                throw $e;
+            }
+            Log::info('Transaksi Midtrans ditandai lunas.', $konteks);
 
             return;
         }
