@@ -16,6 +16,7 @@ class Produk extends Model
 
     protected $fillable = [
         'nama_produk',
+        'kategori',
         'gambar',
         'harga_jual',
         'stok',
@@ -92,10 +93,12 @@ class Produk extends Model
     }
 
     /**
-     * Scope: pencarian berdasarkan nama produk.
+     * Scope: pencarian berdasarkan nama atau kategori produk.
      */
     public function scopeCari($query, ?string $cari)
     {
-        return $query->when($cari, fn ($q) => $q->where('nama_produk', 'like', "%{$cari}%"));
+        return $query->when($cari, fn ($q) => $q->where(fn ($w) => $w
+            ->where('nama_produk', 'like', "%{$cari}%")
+            ->orWhere('kategori', 'like', "%{$cari}%")));
     }
 }

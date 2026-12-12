@@ -32,6 +32,8 @@ class ProdukPage extends Component
 
     public string $nama_produk = '';
 
+    public string $kategori = '';
+
     public string $harga_jual = '';
 
     public string $stok = '0';
@@ -75,7 +77,7 @@ class ProdukPage extends Component
     public function tambah(): void
     {
         $this->authorize('create', Produk::class);
-        $this->reset(['editId', 'nama_produk', 'harga_jual', 'stok', 'is_active', 'deskripsi', 'gambar', 'foto']);
+        $this->reset(['editId', 'nama_produk', 'kategori', 'harga_jual', 'stok', 'is_active', 'deskripsi', 'gambar', 'foto']);
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -88,6 +90,7 @@ class ProdukPage extends Component
         $this->resetValidation();
         $this->editId = $id;
         $this->nama_produk = $p->nama_produk;
+        $this->kategori = (string) $p->kategori;
         $this->harga_jual = Format::mentah($p->harga_jual);
         $this->stok = Format::mentah($p->stok);
         $this->is_active = $p->is_active;
@@ -103,6 +106,7 @@ class ProdukPage extends Component
         unset($data['foto']);
 
         $data['harga_jual'] = $data['harga_jual'] === '' ? null : $data['harga_jual'];
+        $data['kategori'] = trim((string) $data['kategori']) ?: null;
         $data['gambar'] = $this->gambar;
         if ($this->foto) {
             $data['gambar'] = $this->foto->store('produk', 'public');
@@ -216,6 +220,7 @@ class ProdukPage extends Component
                 ->with(['bom' => fn ($q) => $q->aktif()->withCount('bomDetail')])->orderBy('nama_produk')->paginate(12),
             'bahan' => $bahan,
             'estimasi' => $estimasi,
+            'daftarKategori' => $this->showForm ? Produk::whereNotNull('kategori')->distinct()->orderBy('kategori')->pluck('kategori') : collect(),
         ]);
     }
 }

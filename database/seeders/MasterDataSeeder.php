@@ -22,7 +22,7 @@ class MasterDataSeeder extends Seeder
         $tenagaKerjas = BiayaTenagaKerja::factory()->count(5)->create();
         $overheads = BiayaOverhead::factory()->count(7)->create();
 
-        $produks = Produk::factory()->count(10)->create();
+        $produks = Produk::factory()->count(count(ProdukSeeder::DAFTAR))->create();
 
         foreach ($produks as $produk) {
             $bom = Bom::factory()->create([

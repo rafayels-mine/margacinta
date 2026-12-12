@@ -19,7 +19,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             @foreach ($items as $p)
                 @php $bomAktif = $p->bom->first(); @endphp
-                <x-product-card wire:key="produk-{{ $p->id_produk }}" :name="$p->nama_produk" :price="$p->harga_jual ? Format::rupiah($p->harga_jual) : null" :image="$p->gambar_url">
+                <x-product-card wire:key="produk-{{ $p->id_produk }}" :name="$p->nama_produk" :price="$p->harga_jual ? Format::rupiah($p->harga_jual) : null" :image="$p->gambar_url" :badge="$p->kategori" badge-tone="neutral">
                     <div class="mb-3 text-sm">
                         @if ($bomAktif)
                             <x-badge tone="success">BOM v{{ $bomAktif->versi }} · {{ $bomAktif->bom_detail_count }} bahan</x-badge>
@@ -47,7 +47,11 @@
     {{-- Form produk --}}
     <x-modal wire="showForm" name="produk" :title="$editId ? 'Ubah Produk' : 'Tambah Produk'">
         <form wire:submit="simpan" novalidate id="form-produk" class="space-y-4">
-            <x-input name="nama_produk" wire:model="nama_produk" label="Nama produk" placeholder="Contoh: Kue Kelapa" required />
+            <x-input name="nama_produk" wire:model="nama_produk" label="Nama produk" placeholder="Contoh: Dodol Singkong" required />
+            <x-input name="kategori" wire:model="kategori" label="Kategori" placeholder="Contoh: Camilan" list="daftar-kategori" autocomplete="off" hint="Pilih kategori yang sudah ada atau ketik kategori baru." />
+            <datalist id="daftar-kategori">
+                @foreach ($daftarKategori as $k)<option value="{{ $k }}"></option>@endforeach
+            </datalist>
             <x-input-rupiah model="harga_jual" label="Harga jual" hint="Boleh dikosongkan; tetapkan nanti lewat Simulasi Margin atau Rekomendasi Harga." />
             <x-input name="stok" wire:model="stok" type="number" min="0" step="0.01" inputmode="decimal" label="Stok barang jadi" hint="Stok awal produk yang sudah ada adalah 0." required />
             <label for="is_active" class="inline-flex min-h-tap items-center gap-2 font-medium">

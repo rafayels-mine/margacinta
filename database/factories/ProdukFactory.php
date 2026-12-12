@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Produk;
+use Database\Seeders\ProdukSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class ProdukFactory extends Factory
@@ -12,18 +13,8 @@ class ProdukFactory extends Factory
     public function definition(): array
     {
         return [
-            'nama_produk' => fake()->unique()->randomElement([
-                'Kue Klepon',
-                'Onde-Onde',
-                'Serabi Panggang',
-                'Kerupuk Udang',
-                'Dodol Garut',
-                'Jenang Pulut',
-                'Kue Lapis',
-                'Putu Ayu',
-                'Lemper Ayam',
-                'Dadar Gulung',
-            ]),
+            'nama_produk' => $nama = fake()->unique()->randomElement(array_keys(ProdukSeeder::DAFTAR)),
+            'kategori' => ProdukSeeder::DAFTAR[$nama],
             'gambar' => fake()->optional()->lexify('produk/??????????.jpg'),
             'harga_jual' => fake()->randomFloat(2, 5000, 100000),
             'deskripsi' => fake()->optional()->sentence(),
