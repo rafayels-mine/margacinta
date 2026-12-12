@@ -17,7 +17,7 @@ class ProdukKategoriTest extends TestCase
     public function test_seeder_memperbarui_produk_resmi_dan_menonaktifkan_produk_lain(): void
     {
         $lama = Produk::create(['nama_produk' => 'Kue Klepon', 'harga_jual' => 5000, 'stok' => 3]);
-        $ada = Produk::create(['nama_produk' => 'Jus Honje', 'harga_jual' => 12000, 'stok' => 4, 'is_active' => false]);
+        $ada = Produk::create(['nama_produk' => ' Jus  honje', 'harga_jual' => 12000, 'stok' => 4, 'is_active' => false]);
 
         $this->seed(ProdukSeeder::class);
         $this->seed(ProdukSeeder::class); // aman dijalankan ulang
@@ -28,6 +28,7 @@ class ProdukKategoriTest extends TestCase
 
         $ada->refresh();
         $this->assertTrue($ada->is_active);
+        $this->assertSame('Jus Honje', $ada->nama_produk);
         $this->assertSame('Minuman', $ada->kategori);
         $this->assertSame('12000.00', $ada->harga_jual);
         $this->assertSame('4.00', $ada->stok);
