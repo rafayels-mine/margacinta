@@ -12,36 +12,58 @@ use Illuminate\Database\Seeder;
 class TransaksiSeeder extends Seeder
 {
     /**
-     * Jalankan seeder transaksi penjualan beserta detail dan pembayarannya.
+     * Transaksi penjualan contoh yang konsisten: total = jumlah subtotal item,
+     * satu pembayaran lunas (tunai/QRIS) sebesar total, sehingga tampil di laporan.
      */
     public function run(): void
     {
-        $users = User::all();
-        $produks = Produk::all();
+        $kasir = User::whereIn('role', ['kasir', 'pemilik'])->get();
+        $kasir = $kasir->isNotEmpty() ? $kasir : User::all();
+        $produks = Produk::whereNotNull('harga_jual')->get();
 
-        TransaksiPenjualan::factory()
-            ->count(20)
-            ->create([
-                'id_user' => $users->random()->id_user,
-            ])
-            ->each(function ($transaksi) use ($produks) {
-                // Ambil produk yang unik agar tidak melanggar unique index
-                // (id_penjualan, id_produk) pada tabel detail_penjualan.
-                $jumlahDetail = rand(1, min(4, $produks->count()));
-                $produkTerpilih = collect($produks->random($jumlahDetail));
+        if ($kasir->isEmpty() || $produks->isEmpty()) {
+            $this->command?->warn('TransaksiSeeder dilewati: butuh minimal satu pengguna dan satu produk berharga.');
 
-                foreach ($produkTerpilih as $produk) {
-                    DetailPenjualan::factory()->create([
-                        'id_penjualan' => $transaksi->id_penjualan,
-                        'id_produk' => $produk->id_produk,
-                    ]);
-                }
+            return;
+        }
 
-                Pembayaran::factory()
-                    ->count(rand(1, 2))
-                    ->create([
-                        'id_penjualan' => $transaksi->id_penjualan,
-                    ]);
-            });
+        for ($i = 0; $i < 20; $i++) {
+            $transaksi = TransaksiPenjualan::factory()->create([
+                'id_user' => $kasir->random()->id_user,
+                'diskon' => 0,
+                'biaya_tambahan' => 0,
+                'total' => 0,
+            ]);
+
+            // Produk unik per transaksi: unique index (id_penjualan, id_produk).
+            $total = 0.0;
+            foreach ($produks->random(rand(1, min(3, $produks->count()))) as $produk) {
+                $kuantitas = rand(1, 5);
+                $subtotal = round($kuantitas * (float) $produk->harga_jual, 2);
+                $total += $subtotal;
+
+                DetailPenjualan::factory()->create([
+                    'id_penjualan' => $transaksi->id_penjualan,
+                    'id_produk' => $produk->id_produk,
+                    'kuantitas' => $kuantitas,
+                    'harga_satuan' => $produk->harga_jual,
+                    'subtotal' => $subtotal,
+                ]);
+            }
+
+            $transaksi->forceFill([
+                'total' => $total,
+                'payment_status' => 'lunas',
+                'paid_at' => $transaksi->tanggal,
+            ])->save();
+
+            Pembayaran::factory()->create([
+                'id_penjualan' => $transaksi->id_penjualan,
+                'metode' => fake()->randomElement(['tunai', 'qris']),
+                'jumlah' => $total,
+                'tanggal' => $transaksi->tanggal,
+                'status' => 'lunas',
+            ]);
+        }
     }
 }

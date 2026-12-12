@@ -14,7 +14,7 @@ class PembayaranFactory extends Factory
     {
         return [
             'id_penjualan' => TransaksiPenjualan::factory(),
-            'metode' => fake()->randomElement(['tunai', 'transfer_bank', 'qris']),
+            'metode' => fake()->randomElement(['tunai', 'qris']),
             'jumlah' => fake()->randomFloat(2, 10000, 1000000),
             'tanggal' => fake()->dateTimeBetween('-3 months', 'now'),
             'status' => fake()->randomElement(['lunas', 'belum_lunas']),

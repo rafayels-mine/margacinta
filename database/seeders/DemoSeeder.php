@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
@@ -12,6 +13,11 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        // Seeder transaksi, biaya, dan log butuh pengguna; buat akun awal bila belum ada.
+        if (! User::exists()) {
+            $this->call(UserSeeder::class);
+        }
+
         $this->call([
             MasterDataSeeder::class,
             HppSeeder::class,
