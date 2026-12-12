@@ -116,6 +116,78 @@ class LaporanKeuanganService
         return $hasil;
     }
 
+    /**
+     * Laporan arus kas metode langsung. Saldo awal = akumulasi kas masuk
+     * dikurangi kas keluar sebelum periode. Aplikasi belum mencatat aset
+     * tetap maupun modal/pinjaman, sehingga investasi dan pendanaan bernilai 0.
+     *
+     * @return array<string,mixed>
+     */
+    public function arusKas(string $mulai, string $sampai): array
+    {
+        $awal = Carbon::parse($mulai)->startOfDay();
+        $akhir = Carbon::parse($sampai)->endOfDay();
+
+        $saldoAwal = (float) $this->kasMasuk(null, $awal->copy()->subSecond())->sum('jumlah')
+            - (float) Pembelian::where('tanggal', '<', $awal)->sum('total')
+            - (float) PencatatanBiaya::where('tanggal', '<', $awal)->sum('jumlah');
+
+        $penerimaan = $this->kasMasuk($awal, $akhir)
+            ->select('metode', DB::raw('SUM(jumlah) as total'))
+            ->groupBy('metode')
+            ->pluck('total', 'metode');
+
+        $operasional = [];
+        foreach (['tunai' => 'Penerimaan Penjualan Tunai', 'qris' => 'Penerimaan Penjualan QRIS'] as $metode => $label) {
+            $operasional[] = ['akun' => $label, 'jumlah' => round((float) ($penerimaan[$metode] ?? 0), 2)];
+        }
+        $lainnya = $penerimaan->except(['tunai', 'qris'])->sum();
+        if ($lainnya > 0) {
+            $operasional[] = ['akun' => 'Penerimaan Penjualan Lainnya', 'jumlah' => round((float) $lainnya, 2)];
+        }
+        $operasional[] = ['akun' => 'Pembelian Bahan Baku', 'jumlah' => -round((float) Pembelian::whereBetween('tanggal', [$awal, $akhir])->sum('total'), 2)];
+
+        $biaya = PencatatanBiaya::query()
+            ->join('biaya_overhead as o', 'o.id_overhead', '=', 'pencatatan_biaya.id_overhead')
+            ->whereBetween('pencatatan_biaya.tanggal', [$awal, $akhir])
+            ->select('o.nama', DB::raw('SUM(pencatatan_biaya.jumlah) as total'))
+            ->groupBy('o.nama')
+            ->orderBy('o.nama')
+            ->get();
+        foreach ($biaya as $b) {
+            $operasional[] = ['akun' => 'Biaya '.$b->nama, 'jumlah' => -round((float) $b->getAttribute('total'), 2)];
+        }
+
+        $totalOperasional = round(array_sum(array_column($operasional, 'jumlah')), 2);
+        $totalInvestasi = 0.0;
+        $totalPendanaan = 0.0;
+        $pergerakan = round($totalOperasional + $totalInvestasi + $totalPendanaan, 2);
+
+        return [
+            'periode' => ['mulai' => $awal->toDateString(), 'sampai' => $akhir->toDateString()],
+            'saldo_awal' => round($saldoAwal, 2),
+            'operasional' => $operasional,
+            'total_operasional' => $totalOperasional,
+            'investasi' => [],
+            'total_investasi' => $totalInvestasi,
+            'pendanaan' => [],
+            'total_pendanaan' => $totalPendanaan,
+            'pergerakan_bersih' => $pergerakan,
+            'saldo_akhir' => round($saldoAwal + $pergerakan, 2),
+        ];
+    }
+
+    /** Pembayaran lunas dari transaksi lunas, berdasarkan tanggal transaksi. */
+    private function kasMasuk(?Carbon $awal, Carbon $akhir): Builder
+    {
+        return Pembayaran::query()
+            ->where('status', 'lunas')
+            ->whereHas('transaksiPenjualan', fn (Builder $q) => $q
+                ->where('payment_status', 'lunas')
+                ->when($awal, fn (Builder $q) => $q->where('tanggal', '>=', $awal))
+                ->where('tanggal', '<=', $akhir));
+    }
+
     public function daftarTransaksi(string $mulai, string $sampai, ?string $metode = null, bool $paginate = true)
     {
         $query = $this->transaksiLunas(

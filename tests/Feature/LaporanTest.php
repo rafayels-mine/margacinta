@@ -2,6 +2,8 @@
 
 namespace App\Tests\Feature;
 
+use App\Models\Pembelian;
+use App\Models\PencatatanBiaya;
 use App\Models\Produk;
 use App\Models\TransaksiPenjualan;
 use App\Services\LaporanKeuanganService;
@@ -94,6 +96,43 @@ class LaporanTest extends TestCase
 
         $this->assertSame(11, $transaksi->total());
         $this->assertCount(10, $transaksi->items());
+    }
+
+    public function test_arus_kas_menghitung_saldo_awal_dan_arus_operasional(): void
+    {
+        $pemilik = $this->pemilik();
+        $kasir = $this->kasir();
+        $produk = Produk::create(['nama_produk' => 'Kue Pisang', 'harga_jual' => 10000, 'stok' => 20]);
+        $gas = $this->overhead('Gas LPG');
+        $penjualan = app(PenjualanService::class);
+
+        // Sebelum periode: masuk 10.000, keluar 1.000 + 500 => saldo awal 8.500.
+        $this->travelTo(now()->subDays(3));
+        $penjualan->catat($kasir, [['id_produk' => $produk->id_produk, 'kuantitas' => 1]], 'tunai');
+        Pembelian::create(['id_user' => $pemilik->id_user, 'tanggal' => now(), 'total' => 1000]);
+        PencatatanBiaya::create(['id_user' => $pemilik->id_user, 'id_overhead' => $gas->id_overhead, 'tanggal' => now(), 'jumlah' => 500]);
+        $this->travelBack();
+
+        // Dalam periode: masuk 20.000, keluar 3.000 + 2.000 => operasional 15.000.
+        $penjualan->catat($kasir, [['id_produk' => $produk->id_produk, 'kuantitas' => 2]], 'tunai');
+        Pembelian::create(['id_user' => $pemilik->id_user, 'tanggal' => now(), 'total' => 3000]);
+        PencatatanBiaya::create(['id_user' => $pemilik->id_user, 'id_overhead' => $gas->id_overhead, 'tanggal' => now(), 'jumlah' => 2000]);
+
+        $hari = now()->toDateString();
+        $r = app(LaporanKeuanganService::class)->arusKas($hari, $hari);
+
+        $this->assertEquals(8500, $r['saldo_awal']);
+        $this->assertEquals(15000, $r['total_operasional']);
+        $this->assertEquals(15000, $r['pergerakan_bersih']);
+        $this->assertEquals(23500, $r['saldo_akhir']);
+        $this->assertContains(['akun' => 'Biaya Gas LPG', 'jumlah' => -2000.0], $r['operasional']);
+
+        $this->actingAs($pemilik)->get("/laporan/arus-kas?mulai=$hari&sampai=$hari")
+            ->assertOk()
+            ->assertSee('Arus Kas')
+            ->assertSee('(3.000)')
+            ->assertSee('23.500');
+        $this->actingAs($kasir)->get("/laporan/arus-kas?mulai=$hari&sampai=$hari")->assertForbidden();
     }
 
     /**

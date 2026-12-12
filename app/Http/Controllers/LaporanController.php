@@ -30,4 +30,14 @@ class LaporanController extends Controller
             'generatedAt' => now(),
         ]);
     }
+
+    public function arusKas(LaporanRequest $request, LaporanKeuanganService $laporan): View
+    {
+        $this->authorize('viewAny', Hpp::class);
+
+        return view('laporan.arus-kas', [
+            'r' => $laporan->arusKas($request->input('mulai'), $request->input('sampai')),
+            'generatedAt' => now(),
+        ]);
+    }
 }

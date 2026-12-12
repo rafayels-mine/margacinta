@@ -20,7 +20,10 @@
             </div>
         </div>
         @if ($valid)
-            <a href="{{ $urlCetak }}" target="_blank" rel="noopener" class="btn btn-secondary">Cetak / Simpan PDF</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('laporan.arus-kas', ['mulai' => $mulai, 'sampai' => $sampai]) }}" target="_blank" rel="noopener" class="btn btn-secondary">Cetak Arus Kas</a>
+                <a href="{{ $urlCetak }}" target="_blank" rel="noopener" class="btn btn-secondary">Cetak / Simpan PDF</a>
+            </div>
         @endif
     </div>
 
