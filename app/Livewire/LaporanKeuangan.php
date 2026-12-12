@@ -63,7 +63,7 @@ class LaporanKeuangan extends Component
     {
         $valid = Validator::make(
             ['mulai' => $this->mulai, 'sampai' => $this->sampai, 'metode' => $this->metodeBayar],
-            ['mulai' => ['required', 'date'], 'sampai' => ['required', 'date', 'after_or_equal:mulai'], 'metode' => ['nullable', 'in:tunai,transfer_bank,qris']],
+            ['mulai' => ['required', 'date'], 'sampai' => ['required', 'date', 'after_or_equal:mulai'], 'metode' => ['nullable', 'in:tunai,qris']],
         )->passes();
 
         if ($valid) {

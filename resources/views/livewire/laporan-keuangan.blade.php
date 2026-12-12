@@ -9,7 +9,6 @@
                 <select id="metodeBayar" wire:model.live="metodeBayar" class="input">
                     <option value="">Semua metode</option>
                     <option value="tunai">Tunai</option>
-                    <option value="transfer_bank">Transfer</option>
                     <option value="qris">QRIS</option>
                 </select>
             </div>
@@ -56,7 +55,7 @@
                         <caption class="sr-only">Jumlah transaksi dan penjualan per metode pembayaran</caption>
                         <thead><tr class="border-b border-slate-200 text-slate-600"><th class="py-2 pr-3 font-semibold">Metode</th><th class="py-2 pr-3 text-right font-semibold">Transaksi</th><th class="py-2 text-right font-semibold">Total</th></tr></thead>
                         <tbody class="divide-y divide-slate-100">
-                            @foreach (['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'] as $metode => $label)
+                            @foreach (['tunai' => 'Tunai', 'qris' => 'QRIS'] as $metode => $label)
                                 <tr><th scope="row" class="py-2 pr-3 font-medium">{{ $label }}</th><td class="py-2 pr-3 text-right tabular-nums">{{ $r['rincian_metode'][$metode]['jumlah_transaksi'] }}</td><td class="py-2 text-right tabular-nums">{{ Format::rupiah($r['rincian_metode'][$metode]['total']) }}</td></tr>
                             @endforeach
                         </tbody>
@@ -117,7 +116,7 @@
                                 <tr>
                                     <td class="whitespace-nowrap py-2 pr-3">{{ $t->tanggal->format('d/m/Y H:i') }}</td>
                                     <th scope="row" class="py-2 pr-3 font-medium">{{ $t->nomor_nota }}</th>
-                                    <td class="py-2 pr-3">{{ ['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'][$t->pembayaran->first()?->metode ?? ''] ?? 'Lainnya' }}</td>
+                                    <td class="py-2 pr-3">{{ ['tunai' => 'Tunai', 'qris' => 'QRIS'][$t->pembayaran->first()?->metode ?? ''] ?? 'Lainnya' }}</td>
                                     <td class="py-2 text-right font-semibold tabular-nums">{{ Format::rupiah($t->total) }}</td>
                                 </tr>
                             @endforeach

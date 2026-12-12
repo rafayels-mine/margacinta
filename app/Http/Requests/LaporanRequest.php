@@ -18,7 +18,7 @@ class LaporanRequest extends FormRequest
         return [
             'mulai' => ['required', 'date'],
             'sampai' => ['required', 'date', 'after_or_equal:mulai'],
-            'metode' => ['nullable', Rule::in(['tunai', 'transfer_bank', 'qris'])],
+            'metode' => ['nullable', Rule::in(['tunai', 'qris'])],
         ];
     }
 }

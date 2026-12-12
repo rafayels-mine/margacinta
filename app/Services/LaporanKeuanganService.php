@@ -33,7 +33,7 @@ class LaporanKeuanganService
                 ->whereBetween('tanggal', [$awal, $akhir])
                 ->when($metode, fn (Builder $query) => $query->whereHas('pembayaran', fn (Builder $payment) => $payment->where('metode', $metode))));
         $pemasukan = (float) (clone $pembayaranQuery)->sum('jumlah');
-        $rincianMetode = collect(['tunai', 'transfer_bank', 'qris'])
+        $rincianMetode = collect(['tunai', 'qris'])
             ->mapWithKeys(fn (string $nama) => [$nama => ['jumlah_transaksi' => 0, 'total' => 0.0]]);
         foreach ((clone $pembayaranQuery)
             ->select('metode', DB::raw('COUNT(DISTINCT pembayaran.id_penjualan) as jumlah_transaksi'), DB::raw('SUM(jumlah) as total'))

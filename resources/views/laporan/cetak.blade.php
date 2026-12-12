@@ -44,7 +44,7 @@
         <h1>Laporan Penjualan maorrebos</h1>
         <p>Periode {{ Carbon\Carbon::parse($r['periode']['mulai'])->translatedFormat('d M Y') }} – {{ Carbon\Carbon::parse($r['periode']['sampai'])->translatedFormat('d M Y') }}</p>
         <p class="muted">
-            Metode: {{ $r['metode'] ? (['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'][$r['metode']] ?? 'Semua metode') : 'Semua metode' }}
+            Metode: {{ $r['metode'] ? (['tunai' => 'Tunai', 'qris' => 'QRIS'][$r['metode']] ?? 'Semua metode') : 'Semua metode' }}
             · Dicetak {{ $generatedAt->translatedFormat('d M Y H:i') }}
         </p>
     </header>
@@ -63,7 +63,7 @@
             <table>
                 <thead><tr><th>Metode</th><th class="number">Transaksi</th><th class="number">Total</th></tr></thead>
                 <tbody>
-                    @foreach (['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'] as $metode => $label)
+                    @foreach (['tunai' => 'Tunai', 'qris' => 'QRIS'] as $metode => $label)
                         <tr><td>{{ $label }}</td><td class="number">{{ $r['rincian_metode'][$metode]['jumlah_transaksi'] }}</td><td class="number">{{ Format::rupiah($r['rincian_metode'][$metode]['total']) }}</td></tr>
                     @endforeach
                 </tbody>
@@ -94,7 +94,7 @@
                     <tr>
                         <td>{{ $t->tanggal->format('d/m/Y H:i') }}</td>
                         <td>{{ $t->nomor_nota }}</td>
-                        <td>{{ ['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'][$metode] ?? 'Lainnya' }}</td>
+                        <td>{{ ['tunai' => 'Tunai', 'qris' => 'QRIS'][$metode] ?? 'Lainnya' }}</td>
                         <td class="number">{{ Format::rupiah($t->total) }}</td>
                     </tr>
                 @empty
