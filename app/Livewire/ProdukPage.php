@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -24,6 +25,10 @@ class ProdukPage extends Component
     use Beritahu, WithFileUploads, WithPagination;
 
     public string $cari = '';
+
+    /** Filter kategori: '' = semua produk, '-' = tanpa kategori. */
+    #[Url(as: 'kategori', except: '')]
+    public string $filterKategori = '';
 
     // --- Form produk ---
     public bool $showForm = false;
@@ -69,6 +74,12 @@ class ProdukPage extends Component
 
     public function updatingCari(): void
     {
+        $this->resetPage();
+    }
+
+    public function pilihKategori(string $kategori): void
+    {
+        $this->filterKategori = $kategori;
         $this->resetPage();
     }
 
@@ -216,10 +227,16 @@ class ProdukPage extends Component
         }
 
         return view('livewire.produk-page', [
-            'items' => Produk::cari($this->cari ?: null)->withCount('bom')
+            'items' => Produk::cari($this->cari ?: null)
+                ->when($this->filterKategori === '-', fn ($q) => $q->whereNull('kategori'))
+                ->when(! in_array($this->filterKategori, ['', '-'], true), fn ($q) => $q->where('kategori', $this->filterKategori))
+                ->withCount('bom')
                 ->with(['bom' => fn ($q) => $q->aktif()->withCount('bomDetail')])->orderBy('nama_produk')->paginate(12),
             'bahan' => $bahan,
             'estimasi' => $estimasi,
+            'jumlahPerKategori' => Produk::cari($this->cari ?: null)
+                ->selectRaw('kategori, COUNT(*) as jumlah')->groupBy('kategori')->orderBy('kategori')
+                ->pluck('jumlah', 'kategori'),
             'daftarKategori' => $this->showForm ? Produk::whereNotNull('kategori')->distinct()->orderBy('kategori')->pluck('kategori') : collect(),
         ]);
     }
