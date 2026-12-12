@@ -69,10 +69,14 @@
     <x-modal wire="showForm" name="produk" :title="$editId ? 'Ubah Produk' : 'Tambah Produk'">
         <form wire:submit="simpan" novalidate id="form-produk" class="space-y-4">
             <x-input name="nama_produk" wire:model="nama_produk" label="Nama produk" placeholder="Contoh: Dodol Singkong" required />
-            <x-input name="kategori" wire:model="kategori" label="Kategori" placeholder="Contoh: Camilan" list="daftar-kategori" autocomplete="off" hint="Pilih kategori yang sudah ada atau ketik kategori baru." />
-            <datalist id="daftar-kategori">
-                @foreach ($daftarKategori as $k)<option value="{{ $k }}"></option>@endforeach
-            </datalist>
+            <div>
+                <label for="f-kategori" class="label">Kategori</label>
+                <select id="f-kategori" name="kategori" wire:model="kategori" class="input @error('kategori') input-error @enderror">
+                    <option value="">Tanpa kategori</option>
+                    @foreach (\App\Models\Produk::KATEGORI as $k)<option value="{{ $k }}">{{ $k }}</option>@endforeach
+                </select>
+                @error('kategori')<p class="error-text" role="alert">{{ $message }}</p>@enderror
+            </div>
             <x-input-rupiah model="harga_jual" label="Harga jual" hint="Boleh dikosongkan; tetapkan nanti lewat Simulasi Margin atau Rekomendasi Harga." />
             <x-input name="stok" wire:model="stok" type="number" min="0" step="0.01" inputmode="decimal" label="Stok barang jadi" hint="Stok awal produk yang sudah ada adalah 0." required />
             <label for="is_active" class="inline-flex min-h-tap items-center gap-2 font-medium">

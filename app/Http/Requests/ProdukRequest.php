@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Produk;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +18,7 @@ class ProdukRequest extends FormRequest
     {
         return [
             'nama_produk' => ['required', 'string', 'max:255'],
-            'kategori' => ['nullable', 'string', 'max:100'],
+            'kategori' => ['nullable', Rule::in(Produk::KATEGORI)],
             'gambar' => ['nullable', 'string', 'max:255'],
             'harga_jual' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'stok' => ['sometimes', 'numeric', 'min:0', 'max:9999999999999'],

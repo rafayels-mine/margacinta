@@ -14,6 +14,9 @@ class Produk extends Model
 
     protected $primaryKey = 'id_produk';
 
+    /** Kategori produk yang tersedia. */
+    public const KATEGORI = ['Makanan', 'Minuman'];
+
     protected $fillable = [
         'nama_produk',
         'kategori',

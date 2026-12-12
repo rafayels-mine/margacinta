@@ -27,13 +27,13 @@ class ProdukSeeder extends Seeder
 {
     /** @var array<string,string> nama produk => kategori */
     public const DAFTAR = [
-        'Madu TAKA' => 'Makanan & Minuman / Hasil Alam',
-        'Dodol Singkong' => 'Olahan Singkong / Camilan',
-        'Nugget Jantung Pisang' => 'Olahan Pangan',
-        'Bayam Krispi' => 'Camilan',
-        'Virgin Coconut Oil (VCO)' => 'Produk Olahan Kelapa',
+        'Madu TAKA' => 'Minuman',
+        'Dodol Singkong' => 'Makanan',
+        'Nugget Jantung Pisang' => 'Makanan',
+        'Bayam Krispi' => 'Makanan',
+        'Virgin Coconut Oil (VCO)' => 'Makanan',
         'Jus Honje' => 'Minuman',
-        'Nasi Liwet Jolem' => 'Kuliner Tradisional',
+        'Nasi Liwet Jolem' => 'Makanan',
     ];
 
     /** @var list<string> */

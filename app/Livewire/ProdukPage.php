@@ -117,7 +117,7 @@ class ProdukPage extends Component
         unset($data['foto']);
 
         $data['harga_jual'] = $data['harga_jual'] === '' ? null : $data['harga_jual'];
-        $data['kategori'] = trim((string) $data['kategori']) ?: null;
+        $data['kategori'] = $data['kategori'] ?: null;
         $data['gambar'] = $this->gambar;
         if ($this->foto) {
             $data['gambar'] = $this->foto->store('produk', 'public');
@@ -237,7 +237,6 @@ class ProdukPage extends Component
             'jumlahPerKategori' => Produk::cari($this->cari ?: null)
                 ->selectRaw('kategori, COUNT(*) as jumlah')->groupBy('kategori')->orderBy('kategori')
                 ->pluck('jumlah', 'kategori'),
-            'daftarKategori' => $this->showForm ? Produk::whereNotNull('kategori')->distinct()->orderBy('kategori')->pluck('kategori') : collect(),
         ]);
     }
 }

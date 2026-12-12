@@ -52,18 +52,19 @@ class ProdukKategoriTest extends TestCase
         $this->assertSame('12000.00', $ada->harga_jual);
         $this->assertSame('4.00', $ada->stok);
 
-        $this->assertSame('Kuliner Tradisional', Produk::firstWhere('nama_produk', 'Nasi Liwet Jolem')->kategori);
+        $this->assertSame('Makanan', Produk::firstWhere('nama_produk', 'Nasi Liwet Jolem')->kategori);
+        $this->assertSame(['Makanan', 'Minuman'], Produk::distinct()->orderBy('kategori')->pluck('kategori')->all());
     }
 
     public function test_filter_kategori_menampilkan_produk_per_kategori_dan_semua(): void
     {
         $this->actingAs($this->pemilik());
         Produk::create(['nama_produk' => 'Jus Honje', 'kategori' => 'Minuman']);
-        Produk::create(['nama_produk' => 'Bayam Krispi', 'kategori' => 'Camilan']);
+        Produk::create(['nama_produk' => 'Bayam Krispi', 'kategori' => 'Makanan']);
         Produk::create(['nama_produk' => 'Produk Polos']);
 
         Livewire::test(ProdukPage::class)
-            ->assertSeeInOrder(['Semua', '3', 'Tanpa kategori', 'Camilan', 'Minuman'])
+            ->assertSeeInOrder(['Semua', '3', 'Tanpa kategori', 'Makanan', 'Minuman'])
             ->assertSee('Jus Honje')->assertSee('Bayam Krispi')->assertSee('Produk Polos')
             ->call('pilihKategori', 'Minuman')
             ->assertSet('filterKategori', 'Minuman')
@@ -74,24 +75,48 @@ class ProdukKategoriTest extends TestCase
             ->assertSee('Jus Honje')->assertSee('Bayam Krispi')->assertSee('Produk Polos');
     }
 
-    public function test_kategori_bisa_diisi_lewat_form_dan_dicari(): void
+    public function test_kategori_hanya_makanan_atau_minuman_dan_bisa_dicari(): void
     {
         $this->actingAs($this->pemilik());
 
         Livewire::test(ProdukPage::class)->call('tambah')
-            ->set('nama_produk', 'Bayam Krispi')->set('kategori', '  Camilan ')
+            ->set('nama_produk', 'Bayam Krispi')->set('kategori', 'Camilan')
+            ->call('simpan')->assertHasErrors('kategori');
+        $this->assertSame(0, Produk::count());
+
+        Livewire::test(ProdukPage::class)->call('tambah')
+            ->set('nama_produk', 'Bayam Krispi')->set('kategori', 'Makanan')
             ->call('simpan')->assertHasNoErrors();
 
         $p = Produk::firstWhere('nama_produk', 'Bayam Krispi');
-        $this->assertSame('Camilan', $p->kategori);
+        $this->assertSame('Makanan', $p->kategori);
 
         Livewire::test(ProdukPage::class)
-            ->call('ubah', $p->id_produk)->assertSet('kategori', 'Camilan')
+            ->call('ubah', $p->id_produk)->assertSet('kategori', 'Makanan')
             ->set('kategori', '')->call('simpan')->assertHasNoErrors();
         $this->assertNull($p->fresh()->kategori);
 
-        $p->fresh()->update(['kategori' => 'Camilan']);
+        $p->fresh()->update(['kategori' => 'Makanan']);
         Produk::create(['nama_produk' => 'Jus Honje', 'kategori' => 'Minuman']);
-        $this->assertSame(['Bayam Krispi'], Produk::cari('camil')->pluck('nama_produk')->all());
+        $this->assertSame(['Bayam Krispi'], Produk::cari('makan')->pluck('nama_produk')->all());
+    }
+
+    public function test_migrasi_meringkas_kategori_lama(): void
+    {
+        $data = [
+            'Madu TAKA' => 'Makanan & Minuman / Hasil Alam', 'Jus Honje' => 'Minuman',
+            'Dodol Singkong' => 'Olahan Singkong / Camilan', 'Nasi Liwet Jolem' => 'Kuliner Tradisional',
+            'Tanpa' => null,
+        ];
+        foreach ($data as $nama => $kategori) {
+            Produk::create(['nama_produk' => $nama, 'kategori' => $kategori]);
+        }
+
+        (require database_path('migrations/2026_12_12_000001_ringkas_kategori_produk.php'))->up();
+
+        $this->assertSame(
+            ['Dodol Singkong' => 'Makanan', 'Jus Honje' => 'Minuman', 'Madu TAKA' => 'Minuman', 'Nasi Liwet Jolem' => 'Makanan', 'Tanpa' => null],
+            Produk::orderBy('nama_produk')->pluck('kategori', 'nama_produk')->all(),
+        );
     }
 }
