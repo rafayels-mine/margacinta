@@ -19,7 +19,7 @@ class PenjualanRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.id_produk' => ['required', 'integer', 'exists:produk,id_produk'],
             'items.*.kuantitas' => ['required', 'numeric', 'gt:0', 'max:100000'],
-            'metode' => ['required', Rule::in(['tunai', 'transfer_bank', 'qris'])],
+            'metode' => ['required', Rule::in(['tunai', 'qris'])],
             'jumlah_bayar' => ['nullable', 'numeric', 'min:0'],
             'diskon' => ['nullable', 'numeric', 'min:0'],
             'biaya_tambahan' => ['nullable', 'numeric', 'min:0'],

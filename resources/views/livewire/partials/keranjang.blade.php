@@ -50,8 +50,8 @@
 
             <fieldset>
                 <legend class="label">Metode pembayaran</legend>
-                <div class="grid grid-cols-3 gap-2">
-                    @foreach (['tunai' => 'Tunai', 'transfer_bank' => 'Transfer', 'qris' => 'QRIS'] as $k => $label)
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach (['tunai' => 'Tunai', 'qris' => 'QRIS'] as $k => $label)
                         <label class="cursor-pointer"><input type="radio" class="peer sr-only" wire:model.live="metode" value="{{ $k }}" name="{{ $p }}-metode" @disabled($snapToken)>
                             <span class="btn btn-secondary w-full peer-checked:bg-brand-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">{{ $label }}</span></label>
                     @endforeach

@@ -186,7 +186,7 @@ class KasirVisual extends Component
         }
 
         $this->validate([
-            'metode' => ['required', 'in:tunai,transfer_bank,qris'],
+            'metode' => ['required', 'in:tunai,qris'],
             'jumlah_bayar' => ['nullable', 'numeric', 'min:0'],
             'diskon' => ['nullable', 'numeric', 'min:0'],
             'biaya_tambahan' => ['nullable', 'numeric', 'min:0'],

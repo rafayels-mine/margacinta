@@ -65,7 +65,7 @@ class MidtransTest extends TestCase
         $produk = Produk::create(['nama_produk' => 'Dodol Nanas', 'harga_jual' => 5000, 'stok' => 10]);
         $this->actingAs($this->kasir())->postJson('/penjualan', [
             'items' => [['id_produk' => $produk->id_produk, 'kuantitas' => 2]],
-            'metode' => 'transfer_bank',
+            'metode' => 'qris',
         ])->assertCreated();
 
         $transaksi = TransaksiPenjualan::firstOrFail();
@@ -77,6 +77,19 @@ class MidtransTest extends TestCase
         $this->assertSame('lunas', $transaksi->fresh()->payment_status);
         $this->assertNotNull($transaksi->fresh()->paid_at);
         $this->assertDatabaseHas('pembayaran', ['id_penjualan' => $transaksi->id_penjualan, 'status' => 'lunas', 'jumlah' => 10000]);
+    }
+
+    public function test_metode_transfer_bank_ditolak(): void
+    {
+        Http::fake();
+        $produk = Produk::create(['nama_produk' => 'Kue B', 'harga_jual' => 5000, 'stok' => 5]);
+        $this->actingAs($this->kasir())->postJson('/penjualan', [
+            'items' => [['id_produk' => $produk->id_produk, 'kuantitas' => 1]],
+            'metode' => 'transfer_bank',
+        ])->assertUnprocessable()->assertJsonValidationErrors('metode');
+
+        $this->assertDatabaseCount('transaksi_penjualan', 0);
+        Http::assertNothingSent();
     }
 
     public function test_signature_tidak_valid_ditolak_tanpa_mengubah_order_atau_stok(): void

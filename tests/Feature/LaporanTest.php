@@ -41,7 +41,7 @@ class LaporanTest extends TestCase
 
         $pending = $this->postJson('/penjualan', [
             'items' => [['id_produk' => $produk->id_produk, 'kuantitas' => 2]],
-            'metode' => 'transfer_bank',
+            'metode' => 'qris',
         ])->assertCreated();
         $pendingNota = $pending->json('data.transaksi.nomor_nota');
 

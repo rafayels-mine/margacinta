@@ -87,7 +87,7 @@ class PenjualanService
      */
     public function buatPending(User $user, array $items, string $metode, ?float $jumlahBayar = null, float $diskon = 0, float $biayaTambahan = 0, ?string $catatan = null): TransaksiPenjualan
     {
-        if (! in_array($metode, ['transfer_bank', 'qris'], true)) {
+        if ($metode !== 'qris') {
             throw ValidationException::withMessages(['metode' => 'Metode pembayaran gateway tidak valid.']);
         }
 
