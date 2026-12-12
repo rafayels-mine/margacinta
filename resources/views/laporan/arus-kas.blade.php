@@ -15,8 +15,7 @@
         header { margin-bottom: 28px; text-align: center; }
         h1 { font-size: 38px; font-weight: 800; letter-spacing: -0.5px; margin: 0; }
         h1 span { color: #255b37; }
-        .perusahaan { font-size: 18px; margin: 6px 0 2px; }
-        .periode { font-size: 12px; margin: 0; }
+        .periode { font-size: 13px; margin: 8px 0 0; }
         table { border-collapse: collapse; width: 100%; }
         th, td { border-bottom: 1px solid #dce3de; padding: 8px 10px; text-align: left; }
         thead th { border-bottom: 2px solid #17231a; border-top: 1px solid #dce3de; font-size: 12px; text-transform: uppercase; }
@@ -43,7 +42,6 @@
     <button class="print-action" type="button" onclick="window.print()">Cetak / Simpan PDF</button>
     <header>
         <h1>Laporan <span>Arus Kas</span></h1>
-        <p class="perusahaan">maorrebos</p>
         <p class="periode">Dari {{ $mulai }} sampai {{ $sampai }}</p>
     </header>
 
